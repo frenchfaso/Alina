@@ -4,7 +4,7 @@ Alina has eight commands. The former commands are removed, without aliases.
 Run `alina help` for the CLI and `alina api` for the local endpoint catalog.
 There is no additional runtime, remote log collector or telemetry service.
 
-Build and CI use the security-patched Go version in `go.mod` (currently 1.27.3).
+Build and CI use the security-patched Go version in `go.mod`.
 CI runs `govulncheck` with the supported OS/architecture combinations before
 release. Changing Go or a module requires rebuilding the executable: updating
 host packages does not update code already embedded in an Alina binary.
