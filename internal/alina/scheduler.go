@@ -229,10 +229,8 @@ func (s *Scheduler) Tick(now time.Time) error {
 				continue
 			}
 		}
-		if t.LastJob != "" {
-			if j, ok := s.Engine.Get(t.LastJob); ok && !terminalStatus(j.Status) {
-				continue
-			}
+		if t.LastJob != "" && s.Engine.jobActive(t.LastJob) {
+			continue
 		}
 		if t.CatchUp || now.Sub(t.Next) < time.Minute {
 			// The same scheduled occurrence always has the same ID. A crash after
@@ -299,10 +297,8 @@ func (s *Scheduler) nextWake() time.Time {
 		}
 		// A running occurrence wakes us when it ends. Waiting on its already
 		// overdue successor would otherwise create a busy loop.
-		if t.LastJob != "" {
-			if j, ok := s.Engine.Get(t.LastJob); ok && !terminalStatus(j.Status) {
-				continue
-			}
+		if t.LastJob != "" && s.Engine.jobActive(t.LastJob) {
+			continue
 		}
 		if next.IsZero() || t.Next.Before(next) {
 			next = t.Next

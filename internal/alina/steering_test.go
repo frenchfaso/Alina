@@ -160,6 +160,48 @@ func TestSteeringDuringShellWaitsThenSkipsRemainder(t *testing.T) {
 	}
 }
 
+func TestFollowupDuringToolFreeReportStartsNewTurn(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	var calls atomic.Int32
+	e := newTestEngine(t, modelFunc(func(ctx context.Context, _ string, messages []Message, _ []ToolSpec, _ func(string)) (Message, error) {
+		switch calls.Add(1) {
+		case 1:
+			return Message{Role: "assistant", Calls: []ToolCall{{ID: "intentions", Name: "memory", Arguments: `{"action":"intentions"}`}}}, nil
+		case 2:
+			close(started)
+			select {
+			case <-release:
+			case <-ctx.Done():
+				return Message{}, ctx.Err()
+			}
+			return Message{Role: "assistant", Content: "First report."}, nil
+		default:
+			return Message{Role: "assistant", Content: lastInteraction(messages).Content}, nil
+		}
+	}))
+	e.Config.MaxSteps = 1
+	first, err := e.Receive("final-followup", "local", "Start work", "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("tool-free report did not start")
+	}
+	second, err := e.Receive(first.Session, first.Owner, "Follow-up", "second")
+	close(release)
+	if err != nil || second.ID == first.ID || second.Status != "queued" {
+		t.Fatalf("follow-up was not queued as a new turn: %s %s %v", second.ID, second.Status, err)
+	}
+	if done := awaitStatus(t, e, first.ID, "completed"); !done.Partial || done.Output != "First report." {
+		t.Fatal("tool-free report lost", done)
+	}
+	if done := awaitStatus(t, e, second.ID, "completed"); done.Output != "Follow-up" {
+		t.Fatal("follow-up lost", done)
+	}
+}
+
 func TestSteeringFinalReplyRaceAndQueueBound(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
 	step := 0

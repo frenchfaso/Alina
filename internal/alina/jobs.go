@@ -93,6 +93,14 @@ func (e *Engine) getLocked(id string) (Job, bool) {
 	return j, true
 }
 func (e *Engine) Get(id string) (Job, bool) { e.mu.Lock(); defer e.mu.Unlock(); return e.getLocked(id) }
+
+func (e *Engine) jobActive(id string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j := e.jobs[id]
+	return j != nil && !terminalStatus(j.Status)
+}
+
 func (e *Engine) Jobs(owner string) []Job {
 	e.mu.Lock()
 	defer e.mu.Unlock()

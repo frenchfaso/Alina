@@ -54,13 +54,13 @@ func TestTelegramPollCopiesClientAndOwnsTransport(t *testing.T) {
 }
 
 func TestTelegramPollFailureClassificationAndSuccess(t *testing.T) {
-	for _, permanent := range []error{&telegramAPIError{code: 401}, &telegramAPIError{code: 409}, &telegramAPIError{code: 429}, &remoteHTTPError{Status: 503}, &url.Error{Op: "Post", Err: &telegramAPIError{code: 401}}, fmt.Errorf("poll: %w", &remoteHTTPError{Status: 429}), &json.SyntaxError{}, fmt.Errorf("poll: %w", &json.SyntaxError{}), errors.New("response exceeds 8 MiB")} {
-		t.Run(permanent.Error(), func(t *testing.T) {
+	for _, err := range []error{&telegramAPIError{code: 401}, &telegramAPIError{code: 409}, &telegramAPIError{code: 429}, &remoteHTTPError{Status: 503}, &url.Error{Op: "Post", Err: &telegramAPIError{code: 401}}, fmt.Errorf("poll: %w", &remoteHTTPError{Status: 429}), &json.SyntaxError{}, fmt.Errorf("poll: %w", &json.SyntaxError{}), errors.New("response exceeds 8 MiB"), &networkFailure{cause: &net.DNSError{Err: "temporary failure", IsTemporary: true}}} {
+		t.Run(err.Error(), func(t *testing.T) {
 			p := newTelegramPoll(&http.Client{Transport: &http.Transport{}})
 			defer p.close()
 			original := p.transport
-			if p.failed(context.DeadlineExceeded) || p.failed(permanent) || p.failed(context.DeadlineExceeded) || p.transport != original {
-				t.Fatal("HTTP/API/schema error counted toward transport reset")
+			if p.failed(context.DeadlineExceeded) || p.failed(err) || p.failed(context.DeadlineExceeded) || p.transport != original {
+				t.Fatal("failure outside the transport counted toward transport reset")
 			}
 			p.succeeded()
 			if p.failures != 0 || p.networkFailures != 0 || p.failed(context.DeadlineExceeded) || p.transport != original {
@@ -174,6 +174,40 @@ func TestTelegramPollShutdownDoesNotLogFailure(t *testing.T) {
 		raw, err := os.ReadFile(filepath.Join(e.Dir, "logs", "alina.jsonl"))
 		if err != nil || !canceled.Load() || strings.Contains(string(raw), "telegram.poll_failed") || strings.Contains(string(raw), "telegram.poll_transport_reset") {
 			t.Fatal("shutdown logged a failure or reset polling", canceled.Load(), string(raw), err)
+		}
+	})
+}
+
+func TestTelegramPollBacksOffDuringOutageAndResetsAfterRecovery(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		e := newTestEngine(t, nil)
+		ctx, cancel := context.WithCancel(e.ctx)
+		defer cancel()
+		var attempts []time.Time
+		client := &http.Client{Transport: fetchTransport(func(r *http.Request) (*http.Response, error) {
+			if !strings.HasSuffix(r.URL.Path, "/getUpdates") {
+				return telegramFixtureResponse(200), nil
+			}
+			attempts = append(attempts, time.Now())
+			switch len(attempts) {
+			case 7:
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true,"result":[]}`))}, nil
+			case 9:
+				cancel()
+				return nil, context.Canceled
+			default:
+				return nil, &net.DNSError{Err: "resolver unavailable", IsTemporary: true}
+			}
+		})}
+		NewTelegram(e.Dir, TelegramConfig{Token: "fixture", OwnerID: 42}, e, client).Run(ctx)
+		want := []time.Duration{5, 10, 20, 40, 60, 60, 0, 5}
+		if len(attempts) != len(want)+1 {
+			t.Fatalf("got %d polls, want %d", len(attempts), len(want)+1)
+		}
+		for i, seconds := range want {
+			if got := attempts[i+1].Sub(attempts[i]); got != seconds*time.Second {
+				t.Errorf("poll %d: waited %s, want %s", i+2, got, seconds*time.Second)
+			}
 		}
 	})
 }

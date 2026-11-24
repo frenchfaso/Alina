@@ -162,7 +162,8 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 		}
 		// Compaction can take time. Incorporate newly arrived corrections and
 		// recheck the budget before issuing a model request with stale intent.
-		if e.hasSteering(j) {
+		// Once the last request starts, queue follow-ups as a separate turn.
+		if e.hasSteering(j) || j.finishing && !e.closeMailbox(j) {
 			step--
 			continue
 		}

@@ -87,6 +87,8 @@ at toolchain build time.
   until explicit recovery, rather than becoming a silently executed new request.
 - Acceptance and the final empty-mailbox check share a lock. A message racing
   normal completion either continues that job or starts a new queued turn.
+  Once the tool-free report at the work limit starts, follow-ups start a queued
+  turn in the same conversation after that report.
 
 The terminal client has one input reader and one event loop. It displays activity
 and completed answers, without streaming tokens or a fullscreen TUI. `/quit`

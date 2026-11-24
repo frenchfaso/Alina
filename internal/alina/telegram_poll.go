@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"time"
 )
 
 // Long polls own their connection pool. Recovering a mobile connection must
@@ -60,6 +61,11 @@ func (p *telegramPoll) failed(err error) bool {
 
 func (p *telegramPoll) succeeded() { p.failures, p.networkFailures = 0, 0 }
 
+func telegramRetryDelay(failures int) time.Duration {
+	exponent := min(max(failures-1, 0), 4)
+	return min(5*time.Second<<exponent, time.Minute)
+}
+
 func (p *telegramPoll) close() {
 	if p.transport != nil {
 		p.transport.CloseIdleConnections()
@@ -69,7 +75,8 @@ func (p *telegramPoll) close() {
 func telegramPollNetworkError(err error) bool {
 	var api *telegramAPIError
 	var status *remoteHTTPError
-	if errors.As(err, &api) || errors.As(err, &status) {
+	var dns *net.DNSError
+	if errors.As(err, &api) || errors.As(err, &status) || errors.As(err, &dns) {
 		return false
 	}
 	var failure *networkFailure

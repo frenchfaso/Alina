@@ -239,7 +239,8 @@ func (t *Telegram) Run(ctx context.Context) {
 		}
 		if e != nil {
 			reset := poller.failed(e)
-			fields := append(trace.fields(), "consecutive_failures", poller.failures)
+			delay := telegramRetryDelay(poller.failures)
+			fields := append(trace.fields(), "consecutive_failures", poller.failures, "retry_ms", delay.Milliseconds())
 			t.Engine.Events.emit("telegram.poll_failed", e, fields...)
 			if reset {
 				t.Engine.Events.emit("telegram.poll_transport_reset", nil, "consecutive_failures", poller.failures)
@@ -247,7 +248,7 @@ func (t *Telegram) Run(ctx context.Context) {
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(5 * time.Second):
+			case <-time.After(delay):
 			}
 			continue
 		}
@@ -483,14 +484,14 @@ func (t *Telegram) process(ctx context.Context, u tgUpdate) error {
 	return nil
 }
 func (t *Telegram) notify(ctx context.Context) {
-	backoff := time.Duration(0)
+	failures := 0
 	for ctx.Err() == nil {
 		changed := t.Engine.jobChanged.watch()
 		more, err := t.deliverPending(ctx)
 		delay := t.syncProgress(ctx, time.Now())
 		if err != nil {
-			backoff = min(max(5*time.Second, 2*backoff), time.Minute)
-			timer := time.NewTimer(backoff)
+			failures++
+			timer := time.NewTimer(telegramRetryDelay(failures))
 			select {
 			case <-ctx.Done():
 			case <-timer.C:
@@ -498,7 +499,7 @@ func (t *Telegram) notify(ctx context.Context) {
 			timer.Stop()
 			continue
 		}
-		backoff = 0
+		failures = 0
 		if more {
 			continue // Drain the persisted backlog before waiting for new work.
 		}

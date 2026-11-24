@@ -54,11 +54,11 @@ local service/log health, credential-file permissions, state JSON, SQLite
 names and a suggested next action. A stopped daemon is reported explicitly.
 
 Telegram waits up to 50 seconds for incoming updates on a dedicated polling
-client; a stalled request is cancelled after 65 seconds and retried after
-5 seconds. After two consecutive network failures or timeouts, Alina rebuilds
-only the polling transport; sending replies and typing use their separate client.
-A successful poll clears the failure streak. Telegram API rejections do not
-trigger transport resets.
+client. A stalled request is cancelled after 65 seconds. Consecutive failures
+delay the next poll by 5, 10, 20, 40 and then 60 seconds. A successful poll resets
+the delay. Alina rebuilds the polling transport after two consecutive transport
+failures, such as timeouts or interrupted connections. DNS failures and Telegram
+API rejections leave it in place. Sending replies and typing use a separate client.
 
 Typing starts for queued
 or running chat work, renews every 4 seconds, and stops during approval waits
@@ -66,10 +66,11 @@ or after completion. Transient typing failures retry after 4 seconds; API
 rejections retain a 30-second cooldown. No typing requests run while idle.
 If Telegram has not yet delivered a message, Alina cannot show typing for it.
 Look for `telegram.poll_failed` and `telegram.typing_failed` in the logs.
-Poll failures include timing and a redacted network stage when known, without
-addresses, URLs or raw errors. `telegram.poll_transport_reset` records the
-targeted reset; `telegram.poll_recovered` records the first successful poll after
-failures. These events help locate an interruption without proving its cause.
+Poll failures include timing, the next retry delay and a redacted network stage
+when known, without addresses, URLs or raw errors. `telegram.poll_transport_reset`
+records the targeted reset. `telegram.poll_recovered` records the first successful
+poll after failures. These events help locate an interruption without proving its
+cause.
 
 For Termux device APIs, `socket(): Operation not permitted` from a local shell
 on older Alina versions can come from the harness filter rather than Android
