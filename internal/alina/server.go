@@ -336,18 +336,29 @@ func (w *apiResponse) Write(p []byte) (int, error) {
 }
 
 type jobSummary struct {
-	ID              string    `json:"id"`
-	Kind            string    `json:"kind"`
-	Status          string    `json:"status"`
-	Activity        string    `json:"activity,omitempty"`
-	Created         time.Time `json:"created"`
-	PendingSteering int       `json:"pending_steering,omitempty"`
+	ID              string     `json:"id"`
+	Kind            string     `json:"kind"`
+	Status          string     `json:"status"`
+	Activity        string     `json:"activity,omitempty"`
+	Created         time.Time  `json:"created"`
+	PendingSteering int        `json:"pending_steering,omitempty"`
+	OwnerName       string     `json:"owner_name,omitempty"`
+	RetryCount      int        `json:"retry_count,omitempty"`
+	RetryAt         *time.Time `json:"retry_at,omitempty"`
 }
 
-func jobSummaries(jobs []Job) []jobSummary {
+func (e *Engine) jobSummaries(jobs []Job) []jobSummary {
 	out := make([]jobSummary, 0, len(jobs))
 	for _, j := range jobs {
-		out = append(out, jobSummary{j.ID, j.Kind, j.Status, j.Activity, j.Created, j.PendingSteering})
+		row := jobSummary{ID: j.ID, Kind: j.Kind, Status: j.Status, Activity: j.Activity, Created: j.Created, PendingSteering: j.PendingSteering, RetryCount: j.RetryCount}
+		if owner, ok := e.Config.person(j.Owner); ok && owner.scope() == e.Scope {
+			row.OwnerName = owner.Name
+		}
+		if j.RetryAtMS != 0 {
+			at := time.UnixMilli(j.RetryAtMS).UTC()
+			row.RetryAt = &at
+		}
+		out = append(out, row)
 	}
 	return out
 }

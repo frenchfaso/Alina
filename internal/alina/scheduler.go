@@ -260,14 +260,21 @@ func (s *Scheduler) Tick(now time.Time) error {
 func (s *Scheduler) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		changed, jobs := s.changed.watch(), s.Engine.jobChanged.watch()
-		var retry time.Time
-		if err := s.Tick(time.Now()); err != nil {
+		now := time.Now()
+		var scheduled time.Time
+		if err := s.Tick(now); err != nil {
 			s.Engine.Events.emit("scheduler.tick_failed", err)
-			retry = time.Now().Add(5 * time.Second)
+			scheduled = time.Now().Add(5 * time.Second)
+		} else {
+			scheduled = s.nextWake()
 		}
-		next := s.nextWake()
-		if !retry.IsZero() {
-			next = retry // A failed save or full queue must not spin on a past deadline.
+		next, retryErr := s.Engine.runDueJobRetries(now)
+		if retryErr != nil {
+			s.Engine.Events.emit("job.retry_failed", retryErr)
+			next = time.Now().Add(5 * time.Second)
+		}
+		if !scheduled.IsZero() && (next.IsZero() || scheduled.Before(next)) {
+			next = scheduled
 		}
 		var timer *time.Timer
 		var due <-chan time.Time

@@ -122,7 +122,7 @@ func (m jobModel) inferOnce(ctx context.Context, purpose string, call func(conte
 	// Each worker runs its loop sequentially and holds a global lifetime slot.
 	// Its inference need not hold the conversation gate or serialize other workers.
 	if m.j.Kind != "delegate" {
-		release, err := m.e.gate.acquire(ctx, m.j.Kind == "dream" || m.j.Kind == "initiative")
+		release, err := m.e.gate.acquire(ctx, m.j.Kind == "dream" || m.j.Kind == "initiative" || m.j.RetryCount > 0)
 		if err != nil {
 			return Message{}, err
 		}

@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var telegramMenu = []map[string]string{
@@ -149,8 +150,8 @@ func (t *Telegram) briefStatus(ctx context.Context, id int64, e *Engine, owner s
 	return t.sendTo(ctx, id, text, nil)
 }
 
-// Persist the exact set before cancelling. A retried update cannot stop work
-// submitted later, and completion racing this request is harmless.
+// Persist the exact set before acknowledgement. Repeated updates report the
+// saved outcome without cancelling another attempt of the same job.
 func (t *Telegram) stopControl(ctx context.Context, id int64, e *Engine, owner, key string) error {
 	count, err := e.stopOwnedJobs(ctx, owner, "telegram-control:"+key)
 	if err != nil {
@@ -168,32 +169,73 @@ func (e *Engine) stopOwnedJobs(ctx context.Context, owner, stateKey string) (int
 	var raw string
 	var targets []string
 	err := e.Memory.DB.QueryRowContext(ctx, "SELECT value FROM memory_state WHERE key=?", stateKey).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		for _, j := range e.jobs {
-			if j.Owner == owner && !terminalStatus(j.Status) && j.cancel != nil {
-				targets = append(targets, j.ID)
-			}
+	if err == nil {
+		switch {
+		case json.Unmarshal([]byte(raw), &targets) == nil:
+			return len(targets), nil
+		case raw == "none":
+			return 0, nil
+		case safeID(raw): // Older receipts stored one ID instead of a list.
+			return 1, nil
+		default:
+			return 0, errors.New("invalid stop receipt")
 		}
-		sort.Strings(targets)
-		if _, err = e.Memory.DB.ExecContext(ctx, "INSERT INTO memory_state VALUES(?,?)", stateKey, jsonText(targets)); err != nil {
-			return 0, err
-		}
-	} else if err != nil {
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, err
-	} else if err = json.Unmarshal([]byte(raw), &targets); err != nil {
-		// Version 0.14 receipts held a single target (or the sentinel "none").
-		if raw == "none" {
-			targets = nil
-		} else if safeID(raw) {
-			targets = []string{raw}
-		} else {
+	}
+	for _, j := range e.jobs {
+		if j.Owner == owner && !terminalStatus(j.Status) && j.cancel != nil {
+			targets = append(targets, j.ID)
+		}
+	}
+	tx, err := e.Memory.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, "SELECT payload FROM jobs WHERE owner=? AND status='retry_wait'", owner)
+	if err != nil {
+		return 0, err
+	}
+	var waiting []Job
+	for rows.Next() {
+		var raw string
+		var job Job
+		if err = rows.Scan(&raw); err == nil {
+			err = json.Unmarshal([]byte(raw), &job)
+		}
+		if err != nil {
+			rows.Close()
 			return 0, err
 		}
+		waiting = append(waiting, cancelWaitingRetry(job))
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return 0, err
+	}
+	for _, j := range waiting {
+		if _, err = tx.ExecContext(ctx, saveJobSQL, j.ID, j.Owner, j.Created.Format(time.RFC3339Nano), j.Status, jsonText(j)); err != nil {
+			return 0, err
+		}
+		targets = append(targets, j.ID)
+	}
+	sort.Strings(targets)
+	if _, err = tx.ExecContext(ctx, "INSERT INTO memory_state VALUES(?,?)", stateKey, jsonText(targets)); err != nil {
+		return 0, err
+	}
+	if err = tx.Commit(); err != nil {
+		return 0, err
 	}
 	for _, id := range targets {
 		if j := e.jobs[id]; j != nil && j.Owner == owner && j.cancel != nil {
 			j.cancel()
 		}
+	}
+	if len(waiting) > 0 {
+		e.jobChanged.wake()
 	}
 	return len(targets), nil
 }

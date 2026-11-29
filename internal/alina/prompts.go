@@ -46,6 +46,16 @@ func (e *Engine) toolsFor(j *runningJob) []ToolSpec {
 	}
 	visible := specs[:0]
 	for _, s := range specs {
+		if j.RetryCount > 0 {
+			actions, allowed := recoveryTools[s.Name]
+			if !allowed {
+				continue
+			}
+			if len(actions) > 0 {
+				s.Parameters["properties"].(map[string]any)["action"] = map[string]any{"type": "string", "enum": actions}
+				s.Description = "Read existing data during recovery. Available actions: " + strings.Join(actions, ", ") + "."
+			}
+		}
 		if s.Name == "delegate" && j.Kind != "chat" && j.Kind != "" {
 			continue
 		}
@@ -83,7 +93,7 @@ func (e *Engine) prompt(specs []ToolSpec) string {
 		specs = e.toolsFor(&runningJob{})
 	}
 	parts := []string{systemPrompt}
-	if hasTool(specs, "read") {
+	if hasTool(specs, "edit") {
 		parts = append(parts, "For text files, prefer read, write for new files/full rewrites, and edit for targeted changes after reading the current text. Use shell for commands and other formats. Keep notes, experiments and reusable procedures in your workspace.")
 	}
 	if hasTool(specs, "view_image") {
@@ -95,7 +105,7 @@ func (e *Engine) prompt(specs []ToolSpec) string {
 	if hasTool(specs, "web_fetch") {
 		parts = append(parts, "Use web_fetch to read public pages; this is pre-authorized. File downloads and installations still require consent.")
 	}
-	if hasTool(specs, "memory") {
+	if hasTool(specs, "memory") && hasTool(specs, "schedule") {
 		parts = append(parts, memoryGuidance)
 		if !e.sharedMind() {
 			parts = append(parts, "Legacy multiple-family installation: memory remains restricted to the authenticated family. Never fetch other scopes through shell, files or local APIs. Only global introspection may use explicitly provided scopes; keep their private details separate.")

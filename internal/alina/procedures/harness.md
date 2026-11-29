@@ -96,6 +96,11 @@ Use the single `harness` tool:
   default). No remote requests or credentials are returned. Use status to find
   an earlier failed job, then diagnose that ID. These checks do not prove that
   a provider or Telegram is reachable.
+- `retry`: on a direct user request, select the saved failed `job_id` using
+  `status` and give the authorizing `reason`. You can recover the current user's
+  jobs and jobs owned by configured members of the same family. The result goes
+  to the original recipient. Confirm the status the tool returns. A queued
+  recovery is separate from a completed or delivered report.
 - `configure`: stage a JSON merge `patch` and give the user's authorizing
   `reason`. Read config first. Omitted fields are unchanged. Unknown fields or
   invalid values fail without applying the change. You may update a staged
@@ -193,11 +198,10 @@ refresh an expired cache; failed refresh uses the previous cache with its date.
 Cached reads remain available while refresh performs network I/O.
 No metadata means no invented choices. Ultra is not a wire reasoning effort.
 OpenCode Go currently retains setup-based selection because its catalog lacks
-required capability metadata. `/stop` cancels all active/queued work owned by
-that Telegram identity, including pending approvals. It does not cancel other
-people's jobs or disable future schedules/global dream. Cancellation does not
-require a model response. Telegram `/resume` has been removed; the user can send
-a new instruction. Explicit local recovery and self-restart continuations remain.
+required capability metadata. `/stop` cancels active jobs, pending approvals
+and waiting retries owned by that Telegram identity. Future schedules and the
+global dream continue. A user can ask to retry a failed job in chat using the
+`harness` tool. Explicit local recovery and self-restart continuations remain.
 
 Default model: GPT-6.1 Sol, with medium reasoning for chat, scheduled work and
 checkpoints. Dreams use xhigh; hosted search uses Sol 6 high. Workers default
@@ -209,8 +213,11 @@ search and catalog loading. If authentication still fails, ask the user to run
 `alina setup login`. Offline doctor cannot prove provider acceptance of a token.
 Temporary provider failures and traced DNS/connection failures before dispatch
 get one inference retry. Requests already connected and interrupted streams
-are not replayed. Failed model calls log their network phase without addresses
-or credentials; a lost connection is not proof that Android suspended Termux.
+skip that immediate retry. A chat or scheduled job can then wait for automatic
+recovery after a temporary failure. Recovery stays on the same job and uses
+read-only tools with saved evidence and the original recipient. Check `status`
+for `retry_wait`, the next attempt and the final outcome. Failed model calls log
+their network phase without addresses or credentials.
 
 Context compaction targets a 3500-byte checkpoint (6000-byte hard limit). An
 oversized draft gets one bounded shortening attempt; failures preserve the

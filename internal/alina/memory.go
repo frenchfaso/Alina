@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS steering (id TEXT PRIMARY KEY, job TEXT, payload TEXT
 CREATE INDEX IF NOT EXISTS steering_job ON steering(job,applied);
 CREATE INDEX IF NOT EXISTS jobs_owner_created ON jobs(owner,created DESC);
 CREATE INDEX IF NOT EXISTS jobs_created ON jobs(created DESC);
+CREATE INDEX IF NOT EXISTS jobs_retry_at ON jobs(json_extract(payload,'$.retry_at_ms')) WHERE status='retry_wait';
 CREATE TABLE IF NOT EXISTS journal (id TEXT PRIMARY KEY, day TEXT NOT NULL, stamp TEXT, session TEXT, job TEXT, role TEXT, content TEXT);
 CREATE INDEX IF NOT EXISTS journal_day ON journal(day);
 CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, summary TEXT NOT NULL, nuclei TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0);

@@ -109,7 +109,10 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 	if err = appendMessage(Message{Role: "user", Content: context, Runtime: true}); err != nil {
 		return "", err
 	}
-	if err = appendMessage(Message{Role: "user", Content: input, Attachments: j.Attachments}); err != nil {
+	if j.RetryCount > 0 {
+		input = "Recover this original request from " + j.Created.In(e.Memory.loc).Format(time.RFC3339) + ". Interpret relative dates using that time. Use verified results and corrections from its saved context. Earlier actions may already have taken effect. Finish with the available read-only tools and say what still requires a fresh request. Original request: " + jsonText(input)
+	}
+	if err = appendMessage(Message{Role: "user", Content: input, Attachments: j.Attachments, Runtime: j.RetryCount > 0}); err != nil {
 		return "", err
 	}
 	vision := e.jobVision(j)

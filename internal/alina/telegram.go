@@ -255,6 +255,7 @@ func (t *Telegram) Run(ctx context.Context) {
 		if poller.failures > 0 {
 			fields := append(trace.fields(), "consecutive_failures", poller.failures)
 			t.Engine.Events.emit("telegram.poll_recovered", nil, fields...)
+			t.Engine.expediteJobRetries(ctx, time.Now())
 		}
 		poller.succeeded()
 		for _, u := range updates {

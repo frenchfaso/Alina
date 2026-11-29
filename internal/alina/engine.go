@@ -41,6 +41,8 @@ type Job struct {
 	Attachments     []Attachment `json:"attachments,omitempty"`
 	OutputFiles     []Attachment `json:"output_files,omitempty"`
 	PendingSteering int          `json:"pending_steering,omitempty"`
+	RetryCount      int          `json:"retry_count,omitempty"`
+	RetryAtMS       int64        `json:"retry_at_ms,omitempty"`
 }
 type runningJob struct {
 	model             *catalogModel
@@ -206,26 +208,31 @@ func (e *Engine) submitLocked(session, owner, input, key, kind, resumeFrom, serv
 		}
 		return cloneJob(old), nil
 	}
+	return e.startJobLocked(Job{ID: key, Session: session, Owner: owner, Kind: kind, Input: input, ServiceNotice: serviceNotice, Attachments: attachments, Created: time.Now().UTC()}, resumeFrom)
+}
+
+func (e *Engine) startJobLocked(job Job, resumeFrom string) (Job, error) {
 	if e.inFlight >= 16 {
 		return Job{}, errors.New("job queue full")
 	}
 	ctx, cancel := context.WithCancel(e.ctx)
-	if kind == "initiative" {
+	if job.Kind == "initiative" {
 		cancel()
 		ctx, cancel = context.WithTimeout(e.ctx, time.Duration(e.Config.Autonomy.Minutes)*time.Minute)
 	}
-	if kind == "dream" {
+	if job.Kind == "dream" {
 		cancel()
 		ctx, cancel = context.WithTimeout(e.ctx, 10*time.Minute)
 	}
-	j := &runningJob{Job: Job{ID: key, Session: session, Owner: owner, Kind: kind, Input: input, ServiceNotice: serviceNotice, Attachments: append([]Attachment(nil), attachments...), Status: "queued", Created: time.Now().UTC()}, ctx: ctx, cancel: cancel, decision: make(chan string, 1), done: make(chan struct{}), after: e.sessionTail[session], accepting: true, steerSignal: make(chan struct{}, 1)}
+	job.Status = "queued"
+	j := &runningJob{Job: job, ctx: ctx, cancel: cancel, decision: make(chan string, 1), done: make(chan struct{}), after: e.sessionTail[job.Session], accepting: job.RetryCount == 0, steerSignal: make(chan struct{}, 1)}
 	if err := e.persistSubmission(j, resumeFrom); err != nil {
 		cancel()
 		return Job{}, err
 	}
 	e.Events.emit("job.queued", nil, "job_id", j.ID, "kind", j.Kind)
 	e.jobs[j.ID] = j
-	e.sessionTail[session] = j.done
+	e.sessionTail[j.Session] = j.done
 	e.inFlight++
 	e.wg.Add(1)
 	go func() {
@@ -293,6 +300,9 @@ func (e *Engine) Cancel(id, owner string) error {
 	defer e.mu.Unlock()
 	j, ok := e.jobs[id]
 	if !ok || owner != "" && owner != j.Owner {
+		if waiting, found := e.getLocked(id); found && waiting.Status == jobRetryWait && (owner == "" || waiting.Owner == owner) {
+			return e.persist(&runningJob{Job: cancelWaitingRetry(waiting)})
+		}
 		return errors.New("job not found")
 	}
 	if j.cancel == nil {
@@ -427,6 +437,11 @@ func (e *Engine) finish(j *runningJob, output string, err error) {
 		j.Status = "cancelled"
 		j.Error = j.ctx.Err().Error()
 	}
+	if j.Status == "failed" && output == "" && retryableJobError(err) && e.canRetryJob(j.Job) && j.RetryCount < len(jobRetryDelays) {
+		j.Status = jobRetryWait
+		j.Activity = "Waiting for retry"
+		j.RetryAtMS = time.Now().Add(jobRetryDelays[j.RetryCount]).UnixMilli()
+	}
 	persisted := true
 	if er := e.persist(j); er != nil {
 		persisted = false
@@ -485,6 +500,9 @@ func imageToolSpec() ToolSpec {
 	return ToolSpec{Name: "view_image", Description: "Inspect a saved PNG, JPEG or WebP image inside your workspace. Use the path from an attachment, archive entry, or a locally created screenshot. The image is delivered as visual input; other file types are unsupported.", Parameters: map[string]any{"type": "object", "properties": map[string]any{"path": map[string]any{"type": "string"}}, "required": []string{"path"}}}
 }
 func (e *Engine) tool(j *runningJob, c ToolCall) (string, error) {
+	if j.RetryCount > 0 && !allowedRecoveryCall(c) {
+		return "", errors.New("recovery only allows reads and replies to the original recipient")
+	}
 	if j.Kind == "delegate" {
 		return e.delegateDispatch(j, c)
 	}

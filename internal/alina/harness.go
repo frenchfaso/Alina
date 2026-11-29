@@ -11,10 +11,10 @@ import (
 )
 
 func harnessSpec() ToolSpec {
-	return ToolSpec{Name: "harness", Description: "Inspect your harness: manual (Markdown reference), status, config (active/saved/pending, no credentials or other families), diagnose (local checks and recent operational events; optional job_id). configure stages a validated JSON merge patch; discard cancels your staged change; restart applies it after this turn and resumes the conversation. Mutations are ONLY for an explicit user request, never personal exploration. Call restart last, then finish with a brief restart notice and remaining work. Account credentials, people, Telegram routing and endpoints require local setup/config. Read procedures/harness.md for details.", Parameters: map[string]any{"type": "object", "properties": map[string]any{
-		"action": map[string]any{"type": "string", "enum": []string{"manual", "status", "config", "diagnose", "configure", "discard", "restart"}},
+	return ToolSpec{Name: "harness", Description: "Inspect your harness: manual (Markdown reference), status (recent jobs and owners in the current scope), config (active/saved/pending), diagnose (local checks and recent operational events; optional job_id). retry queues a saved failed job by job_id, for the user or a configured member of the same family. Use only on a direct user request. Recovery uses read-only tools and replies to the original recipient. Report the confirmed status without claiming delivery. configure stages a validated JSON merge patch; discard cancels your staged change; restart applies it after this turn and resumes the conversation. Mutations require an explicit user request. Call restart last, then finish with a brief notice and remaining work. Accounts, people, Telegram routing and endpoints require local setup/config.", Parameters: map[string]any{"type": "object", "properties": map[string]any{
+		"action": map[string]any{"type": "string", "enum": []string{"manual", "status", "config", "diagnose", "retry", "configure", "discard", "restart"}},
 		"patch":  map[string]any{"type": "object", "description": "Partial configuration; omitted fields stay unchanged."},
-		"reason": map[string]any{"type": "string", "description": "The user's request authorizing configuration or restart."},
+		"reason": map[string]any{"type": "string", "description": "The user's request authorizing recovery or a configuration change."},
 		"job_id": map[string]any{"type": "string"},
 	}, "required": []string{"action"}}}
 }
@@ -67,7 +67,7 @@ func patchHarnessConfig(base Config, patch map[string]any) (Config, error) {
 
 func (e *Engine) harnessStatus() map[string]any {
 	binary, _ := os.Executable()
-	return map[string]any{"version": Version, "pid": os.Getpid(), "executable": binary, "self_restart_available": e.global.managed, "scope": e.Scope, "provider": e.Config.Provider, "model": e.Config.Model, "jobs": jobSummaries(e.Jobs("")), "dream": e.global.dreamStatus(), "logging": e.Events.health(), "network_sandbox": sandboxAvailable(), "delegate_shell_sandbox": delegateSandboxAvailable()}
+	return map[string]any{"version": Version, "pid": os.Getpid(), "executable": binary, "self_restart_available": e.global.managed, "scope": e.Scope, "provider": e.Config.Provider, "model": e.Config.Model, "jobs": e.jobSummaries(e.Jobs("")), "dream": e.global.dreamStatus(), "logging": e.Events.health(), "network_sandbox": sandboxAvailable(), "delegate_shell_sandbox": delegateSandboxAvailable()}
 }
 func (e *Engine) harnessTool(j *runningJob, raw string) (string, error) {
 	if len(raw) > 65536 {
@@ -142,6 +142,15 @@ func (e *Engine) harnessTool(j *runningJob, raw string) (string, error) {
 		}
 		out["connectivity_tested"] = false
 		return jsonText(out), nil
+	case "retry":
+		if strings.TrimSpace(a.Reason) == "" || len(a.Reason) > 1000 {
+			return "", errors.New("state the user request authorizing recovery (1-1000 bytes)")
+		}
+		job, err := e.requestJobRetry(j, a.JobID, time.Now())
+		if err != nil {
+			return "", err
+		}
+		return jsonText(e.jobSummaries([]Job{job})[0]), nil
 	case "configure", "discard", "restart":
 		if j.ServiceNotice != "" {
 			return "", errors.New("this is a restart continuation; verify the outcome without changing configuration or restarting again")

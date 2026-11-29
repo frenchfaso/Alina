@@ -208,6 +208,22 @@ existing single HTTP 401 credential refresh still applies. Earlier tool
 calls and whole scheduled jobs are never replayed by this retry; a hosted search
 may consume a second provider request. The logs record `model.retrying`.
 
+After a transient network or provider failure ends a chat or scheduled job,
+Alina can recover that job from its saved conversation. The scheduler persists
+the next attempt. The eight retry delays are 15 seconds, 1 minute, 5 minutes,
+15 minutes, 1 hour, 2 hours, 4 hours and 8 hours after successive failures.
+Waiting retries survive a daemon restart. Alina reports a terminal failure when
+the attempts run out or a retry is more than two hours overdue. Telegram polling
+recovery wakes pending retries early.
+`/stop` cancels your pending retries as well as active work.
+
+Ask Alina in chat to retry a saved failed job for you or someone in your family.
+The result goes to the original recipient. Recovery uses read-only tools and can
+reply with the report. Operations that change files, calendars or schedules
+require a new request from the person who can authorize them. Existing failed
+jobs can be requested explicitly. They are not added to the automatic queue on
+upgrade.
+
 The scheduler waits for the next due task instead of polling every 15 seconds.
 Adding, pausing, resuming or removing a task recalculates that wait; completion
 of an active occurrence also wakes it. With no eligible tasks it waits without
@@ -396,16 +412,17 @@ at inference time; the catalog is not a successful generation test.
 
 `/status` reports effective model/reasoning, active owned jobs and approximate
 working-context use, not subscription quota. `/stop` cancels all active or queued
-jobs owned by that Telegram identity, including pending approvals and scheduled
-work already started. Other people's jobs are untouched. It does not disable
-future schedules or the global dream. The exact target set is persisted before
-cancellation, so retrying an update cannot stop newer work. Cancellation is
-checked between tools as well as during provider and shell operations.
+jobs owned by that Telegram identity, including pending approvals, waiting
+retries and scheduled work already started. Future schedules and the global
+dream keep running. The exact target set is persisted before cancellation, so
+retrying an update cannot stop newer work. Cancellation is checked between
+tools as well as during provider and shell operations.
 
 Telegram `/resume` (with or without an ID) is removed, including menu/help and
 notification suggestions. Old commands receive a brief retirement notice and
-never reach the model. Send a new instruction to continue a conversation; local
-explicit recovery APIs and controlled self-restart continuations remain available.
+never reach the model. Ask in chat to retry a failed job, or send a new
+instruction to continue the conversation. Local recovery APIs and controlled
+self-restart continuations remain available.
 Old reasoning buttons become invalid after a model change; callbacks are bound
 to the current person and catalog. These controls do not call the LLM.
 
