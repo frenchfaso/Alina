@@ -3,8 +3,8 @@
 Microsoft's MIT-licensed Python utility converts documents to Markdown for LLM
 reading: PDF, DOCX, PPTX, XLSX and other formats. This is extraction, not a
 guarantee of faithful page layout, table structure or OCR of scanned PDFs.
-Source: https://github.com/microsoft/markitdown
-Reviewed 2026-09-09: published version 0.1.7; Python 3.10+.
+Source: https://github.com/microsoft/markitdown/releases/tag/v0.1.10
+Version 0.1.10 requires Python 3.10 through 3.14.
 
 ## Discover first
 
@@ -41,7 +41,7 @@ extras. For example, on a compatible host with Python already installed:
 
 ```sh
 python3 -m venv '/absolute/workspace/tools/markitdown'
-'/absolute/workspace/tools/markitdown/bin/python' -m pip install 'markitdown[pdf,docx]==0.1.7'
+'/absolute/workspace/tools/markitdown/bin/python' -m pip install 'markitdown[pdf,docx]==0.1.10'
 ```
 
 Declare install=true and network=true for package installation so the harness
@@ -51,12 +51,10 @@ procedures index. Installation is not automatic and this guide is not a grant.
 
 ## Termux limitation
 
-On the Galaxy A15 (Python 3.14.6), `pip index versions onnxruntime` returned
-`No matching distribution found` on 2026-09-09. MarkItDown 0.1.7 depends on
-Magika 0.6.x, which requires NumPy and ONNX Runtime. A normal upstream pip install
-is therefore currently blocked on this device. Do not bypass dependency checks
-or promise Termux compatibility. Other platforms, including BSD, also need an
-actual dependency check.
+MarkItDown 0.1.10 depends on Magika, which requires ONNX Runtime. On the Galaxy
+A15, `python -m pip index versions onnxruntime` found no compatible distribution
+on 2026-12-03, so use an installed format-specific utility there. Recheck
+availability before trying a standard PyPI install on Termux or BSD.
 
 Use a suitable installed format-specific utility instead, such as pdftotext for
 text-based PDFs when available. Installing such a utility still requires

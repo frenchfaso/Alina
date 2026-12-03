@@ -104,8 +104,8 @@ without an interactive client and must deduplicate Telegram updates.
 [Microsoft MarkItDown](https://github.com/microsoft/markitdown) is the requested
 project: an MIT-licensed Python utility for document-to-Markdown extraction,
 including PDF and Office formats. The
-[upstream package definition](https://github.com/microsoft/markitdown/blob/main/packages/markitdown/pyproject.toml)
-requires Python 3.10+ and supports selective format extras. It is useful for LLM
+[0.1.10 package definition](https://github.com/microsoft/markitdown/blob/v0.1.10/packages/markitdown/pyproject.toml)
+requires Python 3.10 through 3.14 and supports selective format extras. It is useful for LLM
 input, not a promise of faithful visual layout. OCR, transcription, plugins and
 cloud processing are separate choices; ordinary local document extraction does
 not use Alina's model credentials.
@@ -116,14 +116,11 @@ installation and platform limitations. Existing guides and procedure indexes are
 not overwritten. `alina doctor` reports whether the executable is on PATH.
 No new native converter tool or mandatory Python dependency is added.
 
-Verified 2026-09-09 against PyPI: MarkItDown 0.1.7 requires Magika 0.6.x, whose
-Python API needs NumPy and ONNX Runtime. On Galaxy A15 / Termux Python 3.14.6,
-`python -m pip index versions onnxruntime --disable-pip-version-check` returns
-`No matching distribution found`. The current
-[official ONNX Runtime distributions](https://pypi.org/project/onnxruntime/#files)
-have no Android wheel. Therefore normal upstream pip installation is currently
-blocked on this device; no dependency bypass, package install or remote upload
-was performed. BSD compatibility is also unverified. Installed format-specific
+MarkItDown 0.1.10 requires Magika, which depends on ONNX Runtime. On 2026-12-03,
+`python -m pip index versions onnxruntime` found no compatible distribution on
+Galaxy A15 / Termux Python 3.14.10. Check the
+[official distributions](https://pypi.org/project/onnxruntime/#files) before
+installing on Termux or BSD. Installed format-specific
 utilities remain available through shell; Termux provides a
 [Poppler package](https://github.com/termux/termux-packages/blob/master/packages/poppler/build.sh)
 for PDF utilities, subject to installation consent if needed.

@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
       - run: |
           for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 android/arm64 freebsd/amd64 openbsd/amd64 netbsd/amd64; do
             GOOS="${target%/*}" GOARCH="${target#*/}" CGO_ENABLED=0 govulncheck ./...
