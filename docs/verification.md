@@ -1,8 +1,16 @@
-# POC verification
+# Release verification
 
 Entries below are dated release snapshots, not a live device inventory. Earlier
 installation paths, retained binaries and account states describe those test
 runs; they may since have changed.
+
+## Worker context and evidence — 0.21.0 (2026-12-10)
+
+The stable release adopts B's shorter prompts, context meter and voluntary
+worker compaction. A worker can reopen the original tool output by reference.
+Both variants passed 10 of 12 primary cases on the Galaxy A15. A directed case
+verified folding and recovery. No worker chose to fold in the primary cases.
+[Pilot results and limits](../experiments/freehand/results.md).
 
 ## HTML parser security update — 0.20.6 (2026-11-02)
 

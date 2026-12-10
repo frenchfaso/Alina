@@ -76,7 +76,7 @@ func SetupAdvanced(ctx context.Context, dir string, in *bufio.Reader, out io.Wri
 	if w.yes("Configurare una API key OpenAI separata per search", c.Search.OpenAIKey != "") {
 		c.Search.OpenAIKey = w.secret("OpenAI API key", c.Search.OpenAIKey)
 	}
-	c.Search.OpenAIModel = w.ask("Modello OpenAI per search (vuoto = Sol 6 high; - ripristina)", c.Search.OpenAIModel)
+	c.Search.OpenAIModel = w.ask(fmt.Sprintf("Modello OpenAI per search (vuoto = %s %s, - ripristina)", defaultSearchModel, defaultSearchEffort), c.Search.OpenAIModel)
 	if c.Search.OpenAIModel == "-" {
 		c.Search.OpenAIModel = ""
 	}

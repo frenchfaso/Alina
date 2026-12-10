@@ -432,16 +432,18 @@ Sources: [official Codex catalog client](https://github.com/openai/codex/blob/ma
 
 ## Token efficiency
 
-Fresh installations use GPT-6.1 Sol with medium reasoning for chat, scheduled
-work and checkpoints, xhigh for dreams, and low verbosity. Workers use Sol 6.1
-medium by default, with task-specific effort selected by Alina. Hosted search
-uses Sol 6 high. Upgrades preserve
+Fresh installations use GPT-6.2 Sol with medium reasoning for chat, scheduled
+work, checkpoints and workers, max for dreams, and high for hosted search.
+Alina can choose a different worker effort for an individual task. Verbosity
+defaults to low. Upgrades preserve
 explicit saved settings and personal `/model` and `/think` choices. To follow
 the global defaults again, use `/model default` (which also clears effort).
 
 Alina keeps system instructions and tool schemas stable, appends changing runtime
 snapshots to conversation history, and replays encrypted reasoning and assistant
-phase with `store: false`. Stable per-conversation cache keys support reuse.
+phase with `store: false`. On GPT-6.2, a leading `developer` message keeps the
+reusable prompt in the cacheable prefix. Stable per-conversation cache keys
+support reuse.
 Long tool results, memory retrieval and dream overviews are bounded; the harness
 manual is read on demand. Idle scheduling and Telegram typing/progress do not
 call the model. Compaction remains at 90% of the configured context budget.

@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const defaultSearchModel = "gpt-6-sol"
+const defaultSearchModel = defaultModel
 const defaultSearchEffort = "high"
 
 type searchSelection struct{ Model, Effort string }
@@ -131,7 +131,7 @@ func (s *Search) selection(ctx context.Context) searchSelection {
 
 func searchSpec(overrides bool) ToolSpec {
 	props := map[string]any{"query": map[string]any{"type": "string"}, "provider": map[string]any{"type": "string", "enum": []string{"openai", "tavily", "brave"}}}
-	description := "Search the web and return concise notes with source URLs; no arbitrary file downloads. OpenAI defaults to Sol 6 high."
+	description := fmt.Sprintf("Search the web and return concise notes with source URLs. No arbitrary file downloads. OpenAI defaults to %s at %s reasoning.", defaultSearchModel, defaultSearchEffort)
 	if overrides {
 		props["model"] = map[string]any{"type": "string", "description": "Optional OpenAI model override for this search only, when the user requests it or the task needs it. Must be available in the ChatGPT catalog."}
 		props["reasoning"] = map[string]any{"type": "string", "description": "Optional reasoning override with model; must be supported. Normally omit both overrides."}

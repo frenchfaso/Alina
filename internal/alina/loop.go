@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -151,7 +152,8 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 			}
 		}
 		e.activity(j, fmt.Sprintf("Model · step %d", step+1))
-		history, err = e.compact(j, history, path, estimatedTokens(prefix)+estimatedTokens(specs)+150)
+		overhead := estimatedTokens(prefix) + estimatedTokens(specs) + 150
+		history, err = e.compact(j, history, path, overhead)
 		if errors.Is(err, errRequestChanged) {
 			step--
 			continue
@@ -176,12 +178,15 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 			deadline, _ := j.workCtx.Deadline()
 			budget = fmt.Sprintf("<execution_budget>Work requests remaining: %d; working time remaining: %d seconds. The last minute is reserved for your concise report.</execution_budget>", maxSteps-step, max(0, int(time.Until(deadline).Seconds())))
 		}
-		request = append(request, Message{Role: "user", Runtime: true, Content: budget})
 		tools := specs
 		if j.finishing {
 			tools = nil
-			request[len(request)-1].Content = "<execution_budget>The work budget is exhausted. Use no tools. Return a concise partial report from verified results already available, with source/file references and what remains unresolved. Do not claim unfinished work is complete. Respond in the user's language, or English for a worker/reflection.</execution_budget>"
+			budget = "<execution_budget>The work budget is exhausted. Use no tools. Return a concise partial report from verified results already available, with source/file references and what remains unresolved. Do not claim unfinished work is complete. Respond in the user's language, or English for a worker/reflection.</execution_budget>"
+			overhead = estimatedTokens(prefix) + 150
 		}
+		used := overhead + e.historyTokens(history, j)
+		budget = strings.TrimSuffix(budget, "</execution_budget>") + fmt.Sprintf(" Context ~%d%% used.</execution_budget>", 100*used/max(1, e.contextBudget(j)))
+		request = append(request, Message{Role: "user", Runtime: true, Content: budget})
 		msg, err := (jobModel{e: e, j: j}).Complete(j.ctx, j.Session, request, tools, nil)
 		if errors.Is(err, errRequestChanged) {
 			step--
@@ -263,6 +268,8 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 				toolErr = errors.New("not executed: new user steering is pending; reconsider after reading it")
 			} else if !hasTool(specs, call.Name) {
 				toolErr = fmt.Errorf("tool %q is not available in this turn", call.Name)
+			} else if j.Kind == "delegate" && call.Name == "evidence" {
+				result, toolErr = e.workerEvidence(j, history, call.Arguments)
 			} else if j.Kind == "dream" {
 				result, toolErr = e.reflectionTool(j, call)
 			} else {
@@ -291,6 +298,14 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 				}
 				response.Content = "Image loaded for visual inspection."
 				response.Attachments = []Attachment{a}
+			}
+			if j.Kind == "delegate" && toolErr == nil && len(result) >= 2048 && (call.Name == "read" || call.Name == "web_fetch" || call.Name == "web_search" || call.Name == "shell") {
+				// Keep the handle visible even when the working result reaches its size limit.
+				response.ArchiveID = contentID(result)[:24]
+				if err := writeText(e.workerEvidencePath(j, response.ArchiveID), result); err != nil {
+					return "", err
+				}
+				response.Content = evidenceHeader(response.ArchiveID) + truncate(result, 47<<10)
 			}
 			if err = appendMessage(response); err != nil {
 				return "", err

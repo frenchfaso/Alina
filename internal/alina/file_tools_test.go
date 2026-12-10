@@ -30,11 +30,15 @@ func TestFileToolsThroughAgentLoop(t *testing.T) {
 	e := newTestEngine(t, modelFunc(func(_ context.Context, _ string, messages []Message, specs []ToolSpec, _ func(string)) (Message, error) {
 		step++
 		names := map[string]bool{}
+		var editHelp string
 		for _, s := range specs {
 			names[s.Name] = true
+			if s.Name == "edit" {
+				editHelp = s.Description
+			}
 		}
-		if names["web_search"] || !names["read"] || !names["write"] || !names["edit"] || !strings.Contains(messages[0].Content, "prefer read") {
-			return Message{}, errors.New("file tools or prompt guidance missing")
+		if names["web_search"] || !names["read"] || !names["write"] || !names["edit"] || !strings.Contains(editHelp, "Use read first") {
+			return Message{}, errors.New("file tools or edit guidance missing")
 		}
 		last := lastInteraction(messages)
 		name := ""

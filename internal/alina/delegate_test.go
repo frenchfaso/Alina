@@ -37,8 +37,8 @@ func delegateParent(e *Engine) *runningJob {
 func TestDelegateDefaultReasoningAndCapabilities(t *testing.T) {
 	e := delegateTestEngine(t, modelFunc(func(ctx context.Context, _ string, _ []Message, _ []ToolSpec, _ func(string)) (Message, error) {
 		choice, ok := ctx.Value(selectedModelKey{}).(catalogModel)
-		if !ok || choice.ID != "gpt-6.1-sol" || ctx.Value(reasoningEffortKey{}) != "medium" {
-			t.Error("worker did not use Sol 6.1 medium", choice, ctx.Value(reasoningEffortKey{}))
+		if !ok || choice.ID != "gpt-6.2-sol" || ctx.Value(reasoningEffortKey{}) != "medium" {
+			t.Error("worker did not use Sol 6.2 medium", choice, ctx.Value(reasoningEffortKey{}))
 		}
 		return Message{Role: "assistant", Content: "Verified."}, nil
 	}))
