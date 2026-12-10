@@ -31,7 +31,7 @@ somewhere to work. The device supplies the rest.
 
 **Start simple, stay simple. Less is more.**
 
-Android/Termux first, with Linux, macOS and BSD targets. Build with Go 1.27.4+:
+Android/Termux first, with Linux, macOS and BSD targets. Build with Go 1.27.5+:
 
 ```sh
 git clone https://github.com/frenchfaso/Alina.git
@@ -47,8 +47,7 @@ OpenCode Go, web search, photos and files. Connect Google Calendar or ask for
 reminders in chat. Downloads and package installation require consent by default.
 The harness runs locally; model requests go to your configured provider.
 
-An experimental POC for trusted people and devices. Configured users share one
-OS account. [MIT licensed](LICENSE).
+Alina is designed for trusted people who share one OS account. [MIT licensed](LICENSE).
 
 [Setup and limits](docs/poc.md) · [How Alina works](internal/alina/procedures/harness.md)
 · [Workers](docs/delegation.md) · [Calendar](docs/calendar.md) · [Operations](docs/operations.md) · [Verification](docs/verification.md)

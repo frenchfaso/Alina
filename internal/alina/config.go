@@ -15,7 +15,7 @@ import (
 	_ "time/tzdata"
 )
 
-const Version = "0.20.9-poc"
+const Version = "0.21.0"
 
 const defaultModel = "gpt-6.2-sol"
 const defaultContextTokens = 272000

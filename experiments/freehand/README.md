@@ -1,6 +1,6 @@
 # Freehand A/B pilot
 
-A is the local baseline commit `b382d95`, including the existing Sol 6.2 working configuration. B changes the model-facing context meter, prompt and delegate description, and adds reversible worker evidence folding. The running family service is separate from the experiment.
+A is the local baseline commit `b382d95`, including the existing Sol 6.2 working configuration. B changes the model-facing context meter, prompt and delegate description, and adds reversible worker evidence folding. The pilot ran in isolated engines. B became the default in Alina 0.21.0.
 
 ## Design notes
 

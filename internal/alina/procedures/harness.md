@@ -28,6 +28,7 @@ what deserves persistent focus. Older archive evidence remains searchable.
 Without an embedding endpoint, local lexical retrieval works; remote embeddings
 are optional. There is no mandatory day/week/long-term migration pipeline.
 
+During work, a meter shows estimated context use for the current model request.
 Compaction is automatic when the estimated/measured working context plus
 prompt/tool overhead exceeds 90% of the configured context budget. It saves
 an English continuation checkpoint and preserves the earlier transcript.
@@ -284,8 +285,10 @@ retain traces but require a fresh delegation; inspect effects before retrying.
 Limits: ten minutes, with the last minute reserved for a concise report.
 max_steps bounds work requests (default 40); one additional tool-free request
 can report partial results, marked partial=true in job status. The model sees
-remaining requests/time. Workers use the model context window capped by
-context_tokens, with automatic 90% compaction and private checkpoint archives.
+remaining requests, time and estimated context use. Workers can use evidence
+to fold a bulky tool result into a short summary and reopen its original by reference.
+Workers use the model context window capped by context_tokens, with automatic
+90% compaction and private checkpoint archives.
 There is no special 64k ceiling or cumulative token cutoff; usage remains logged.
 Partial results are not completion. Provider failures may prevent a final report.
 

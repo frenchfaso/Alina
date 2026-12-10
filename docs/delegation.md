@@ -41,7 +41,7 @@ The model sees remaining work requests and working time as ephemeral context.
 `delegate trace` pages through the saved, bounded exchanges only when
 Alina needs details; worker exchanges are not added to the memory journal.
 
-In the Freehand experiment, each work request includes estimated context usage.
+Each work request includes an estimate of current context usage.
 A worker can fold a large text tool result into a short summary using its
 evidence reference. The original tool output is saved privately per worker.
 The worker can reopen it in 8 KiB pages after folding or after a checkpoint.
@@ -51,7 +51,7 @@ the reference and size information in the operational log.
 
 ## Tools and files
 
-Workers have `read`, `write`, `edit`, `web_search` and `web_fetch`. They cannot
+Workers have `read`, `write`, `edit`, `web_search`, `web_fetch` and `evidence`. They cannot
 use Calendar, memory, soul, configuration, scheduling, direct user delivery or
 another worker. These are dispatch restrictions, not just prompt instructions.
 
@@ -73,7 +73,7 @@ a resource-quota system or an isolation boundary for hostile local users.
 
 ## Web research
 
-Hosted OpenAI search defaults to `gpt-6-sol` with `high` reasoning, independently
+Hosted OpenAI search defaults to `gpt-6.2-sol` with `high` reasoning, independently
 of the conversation or worker model. An explicit `search.openai_model` replaces
 the default model. Search gets only its query and a small research prompt.
 

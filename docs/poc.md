@@ -1,6 +1,6 @@
 # Running the POC
 
-Build with Go 1.27.4 or newer. No Node.js, Python or Lua runtime is required by
+Build with Go 1.27.5 or newer. No Node.js, Python or Lua runtime is required by
 Alina. External commands remain the user's installed programs.
 
 ```sh
@@ -71,7 +71,7 @@ configured default. Results include source URLs and bounded snippets. It does
 not save arbitrary remote files. Telegram uploads use the separate inbox below.
 
 OpenAI is the default search provider and reuses Alina's dedicated ChatGPT login.
-An empty `search.openai_model` selects `gpt-6-sol`, independently of the chat model.
+An empty `search.openai_model` selects `gpt-6.2-sol`, independently of the chat model.
 Hosted search uses high reasoning. Alina can override the search model and reasoning
 for one direct call using the ChatGPT catalog; workers always use the configured defaults.
 Substantial research normally goes to a [bounded worker](delegation.md). No second key is required for the subscription route.
