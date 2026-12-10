@@ -41,6 +41,14 @@ The model sees remaining work requests and working time as ephemeral context.
 `delegate trace` pages through the saved, bounded exchanges only when
 Alina needs details; worker exchanges are not added to the memory journal.
 
+In the Freehand experiment, each work request includes estimated context usage.
+A worker can fold a large text tool result into a short summary using its
+evidence reference. The original tool output is saved privately per worker.
+The worker can reopen it in 8 KiB pages after folding or after a checkpoint.
+An upstream tool can impose its own limit on the original output. The usual
+automatic checkpoint above 90% still applies. Fold and read events report only
+the reference and size information in the operational log.
+
 ## Tools and files
 
 Workers have `read`, `write`, `edit`, `web_search` and `web_fetch`. They cannot

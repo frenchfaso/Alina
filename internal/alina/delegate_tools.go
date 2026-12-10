@@ -10,7 +10,7 @@ import (
 )
 
 func (e *Engine) delegateSpecs(j *runningJob) []ToolSpec {
-	specs := fileToolSpecs()
+	specs := append(fileToolSpecs(), workerEvidenceSpec())
 	if e.Search != nil && e.Config.Search.Default != "none" {
 		specs = append(specs, searchSpec(false))
 	}

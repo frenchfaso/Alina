@@ -93,12 +93,6 @@ func (e *Engine) prompt(specs []ToolSpec) string {
 		specs = e.toolsFor(&runningJob{})
 	}
 	parts := []string{systemPrompt}
-	if hasTool(specs, "edit") {
-		parts = append(parts, "For text files, prefer read, write for new files/full rewrites, and edit for targeted changes after reading the current text. Use shell for commands and other formats. Keep notes, experiments and reusable procedures in your workspace.")
-	}
-	if hasTool(specs, "view_image") {
-		parts = append(parts, "Use view_image to inspect saved images in your workspace.")
-	}
 	if hasTool(specs, "web_search") {
 		parts = append(parts, "Research with web_search is pre-authorized.")
 	}
@@ -121,7 +115,7 @@ func (e *Engine) prompt(specs []ToolSpec) string {
 	host, _ := os.Hostname()
 	parts = append(parts, fmt.Sprintf("Host: %s; OS/arch: %s/%s; command shell: sh -c; workdir: %s.\nWorkspace: %s. Network policy: %s.", jsonText(host), runtime.GOOS, runtime.GOARCH, jsonText(e.Config.WorkDir), jsonText(e.Workspace()), e.Config.NetworkPolicy))
 	if hasTool(specs, "read") {
-		parts = append(parts, "Relative file/shell paths use workdir, or workspace during personal exploration. Procedures index: "+jsonText(filepath.Join(e.Workspace(), "procedures", "index.md"))+"; document conversion guide: procedures/markitdown.md beside it.")
+		parts = append(parts, "Relative file/shell paths use workdir, or workspace during personal exploration. Procedures index: "+jsonText(filepath.Join(e.Workspace(), "procedures", "index.md")))
 	}
 	if prefix := os.Getenv("PREFIX"); prefix != "" {
 		parts = append(parts, "Termux prefix: "+jsonText(prefix))
