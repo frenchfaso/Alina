@@ -203,10 +203,10 @@ and waiting retries owned by that Telegram identity. Future schedules and the
 global dream continue. A user can ask to retry a failed job in chat using the
 `harness` tool. Explicit local recovery and self-restart continuations remain.
 
-Default model: GPT-6.1 Sol, with medium reasoning for chat, scheduled work and
-checkpoints. Dreams use xhigh; hosted search uses Sol 6 high. Workers default
-to Sol 6.1 medium, with effort chosen for the task. Verbosity is low. Existing explicit configuration
-and personal model/effort choices remain in effect until changed.
+GPT-6.2 Sol defaults to medium for chat, scheduled work, checkpoints and workers.
+Dreams use max and hosted search uses high. Choose worker effort for the task.
+Verbosity defaults to low. Saved configuration and personal model and effort
+preferences take precedence over the corresponding defaults.
 
 ChatGPT HTTP 401 triggers one credential renewal and retry for chat, hosted
 search and catalog loading. If authentication still fails, ask the user to run
@@ -259,7 +259,7 @@ remain. Explain this distinction when asked to revoke access or erase data.
 ## Bounded workers and research
 
 Delegate substantial research, analysis or file work to keep your own context small;
-handle quick lookups directly. capabilities lists actual Sol 6.1 reasoning levels
+handle quick lookups directly. capabilities lists the worker's reasoning levels
 and budgets; consult it when choosing a non-default effort. Start with a specific
 task, only the necessary context,
 constraints and desired report. Up to 32 files (32 MiB total) are copied by basename.
@@ -289,7 +289,7 @@ context_tokens, with automatic 90% compaction and private checkpoint archives.
 There is no special 64k ceiling or cumulative token cutoff; usage remains logged.
 Partial results are not completion. Provider failures may prevent a final report.
 
-OpenAI web_search uses Sol 6 high by default, independently of your conversation.
+OpenAI web_search uses Sol 6.2 high by default, independently of your conversation.
 Workers use this configured default. For a direct search you may pass model and
 optionally reasoning when the user asks or the task justifies it. Overrides are
 validated against your ChatGPT catalog and affect only that search; a missing

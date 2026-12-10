@@ -13,12 +13,13 @@ import (
 	"time"
 )
 
-func TestAstraOAuthParametersSearchAndUsage(t *testing.T) {
+func TestChatGPTOAuthParametersSearchAndUsage(t *testing.T) {
 	dir := t.TempDir()
 	if err := writeJSON(filepath.Join(dir, "chatgpt.json"), Credential{Access: "own-access", AccountID: "own-account", Expires: time.Now().Add(time.Hour).Unix()}); err != nil {
 		t.Fatal(err)
 	}
 	c := DefaultConfig()
+	prompt := Message{Role: "system", Content: "Reusable Alina instructions."}
 	count := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		count++
@@ -29,16 +30,12 @@ func TestAstraOAuthParametersSearchAndUsage(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		effort := "medium"
-		if count == 2 {
-			effort = "medium"
-		}
-		model := defaultModel
+		effort, instructions := "medium", prompt.Content
 		if count == 3 {
-			model, effort = defaultSearchModel, defaultSearchEffort
+			effort, instructions = "high", searchPrompt
 		}
-		if body["model"] != model || body["reasoning"].(map[string]any)["effort"] != effort {
-			t.Error("incorrect Astra parameters", body)
+		if body["model"] != "gpt-6.2-sol" || body["reasoning"].(map[string]any)["effort"] != effort {
+			t.Error("incorrect model parameters", body)
 		}
 		for _, key := range []string{"temperature", "top_p", "max_output_tokens", "prompt_cache_retention"} {
 			if _, ok := body[key]; ok {
@@ -50,16 +47,32 @@ func TestAstraOAuthParametersSearchAndUsage(t *testing.T) {
 			if len(tools) != 1 || tools[0].(map[string]any)["type"] != "web_search" || body["tool_choice"] != "required" {
 				t.Error("hosted search was not required")
 			}
-			if !strings.Contains(body["instructions"].(string), "English") {
-				t.Error("search notes language")
+		}
+		input, _ := body["input"].([]any)
+		if len(input) != 2 {
+			t.Errorf("expected developer prefix and user message, got %v", input)
+		} else {
+			prefix, _ := input[0].(map[string]any)
+			if body["instructions"] != "" || prefix["role"] != "developer" || prefix["content"] != instructions {
+				t.Error("reusable instructions must lead the GPT-6.2 input", body)
 			}
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
+		if count == 3 {
+			fmt.Fprint(w, `data: {"type":"response.output_item.done","output_index":0,"item":{"type":"web_search_call","id":"ws_1","status":"completed"}}
+
+data: {"type":"response.output_item.done","output_index":1,"item":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Termux homepage","annotations":[{"type":"url_citation","url":"https://termux.dev","title":"Termux"}]}]}}
+
+data: {"type":"response.completed","response":{"status":"completed","output":[]}}
+
+`)
+			return
+		}
 		fmt.Fprint(w, `data: {"type":"response.completed","response":{"status":"completed","usage":{"input_tokens":1200,"output_tokens":140,"input_tokens_details":{"cached_tokens":900,"cache_write_tokens":100},"output_tokens_details":{"reasoning_tokens":120}},"output":[{"type":"reasoning","encrypted_content":"opaque"},{"type":"message","role":"assistant","phase":"final_answer","content":[{"type":"output_text","text":"Done","annotations":[{"type":"url_citation","url":"https://termux.dev","title":"Termux"}]}]}]}}`+"\n\n")
 	}))
 	defer srv.Close()
 	p := &Provider{Config: c, Auth: &Auth{Dir: dir, Client: srv.Client()}, Client: srv.Client(), BaseURL: srv.URL}
-	m, err := p.Complete(context.Background(), "test", []Message{{Role: "user", Content: "Inspect"}}, toolSpecs(), nil)
+	m, err := p.Complete(context.Background(), "test", []Message{prompt, {Role: "user", Content: "Inspect"}}, toolSpecs(), nil)
 	if err != nil || m.Usage == nil || m.Usage.InputTokens != 1200 || m.Usage.OutputTokens != 140 || m.Usage.ReasoningTokens != 120 || m.Usage.CachedTokens != 900 || m.Usage.CacheWriteTokens != 100 {
 		t.Fatal(m.Usage, err)
 	}
@@ -68,12 +81,12 @@ func TestAstraOAuthParametersSearchAndUsage(t *testing.T) {
 		t.Fatal("reasoning/phase not preserved or internal usage leaked", replay)
 	}
 	ctx := context.WithValue(context.Background(), reasoningEffortKey{}, c.CheckpointEffort)
-	if _, err = p.Complete(ctx, "checkpoint-test", []Message{{Role: "user", Content: "Summarize"}}, nil, nil); err != nil {
+	if _, err = p.Complete(ctx, "checkpoint-test", []Message{prompt, {Role: "user", Content: "Summarize"}}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	s := Search{Config: c.Search, Provider: p, Client: srv.Client()}
 	result, err := s.Run(context.Background(), "test", "", "Termux")
-	if err != nil || !strings.Contains(result, "https://termux.dev") || count != 3 {
+	if err != nil || !strings.Contains(result, "Sources:\nTermux — https://termux.dev") || count != 3 {
 		t.Fatal(result, count, err)
 	}
 }
@@ -128,7 +141,7 @@ func TestAstraConfigMigrationAndLimits(t *testing.T) {
 }
 
 func TestGPT6DreamParametersWithoutPersonalSelection(t *testing.T) {
-	for _, model := range []string{"gpt-6.1-sol", "gpt-6-sol", "gpt-6-astra"} {
+	for _, model := range []string{"gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-astra"} {
 		t.Run(model, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var body map[string]any
@@ -138,7 +151,7 @@ func TestGPT6DreamParametersWithoutPersonalSelection(t *testing.T) {
 				}
 				reasoning, _ := body["reasoning"].(map[string]any)
 				text, _ := body["text"].(map[string]any)
-				if body["model"] != model || reasoning["effort"] != "xhigh" || text["verbosity"] != "low" || body["prompt_cache_key"] != "alina-dream" {
+				if body["model"] != model || reasoning["effort"] != "max" || text["verbosity"] != "low" || body["prompt_cache_key"] != "alina-dream" {
 					t.Error("lost background model parameters", body)
 				}
 				w.Header().Set("Content-Type", "text/event-stream")

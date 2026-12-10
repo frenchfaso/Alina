@@ -15,6 +15,7 @@ import (
 )
 
 const controlCatalog = `{"models":[
+ {"slug":"gpt-6.2-sol","visibility":"list","context_window":500000,"input_modalities":["text","image"],"default_reasoning_level":"low","supported_reasoning_levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"},{"effort":"xhigh"},{"effort":"max"},{"effort":"ultra"}]},
  {"slug":"gpt-6.1-sol","visibility":"list","context_window":272000,"input_modalities":["text","image"],"default_reasoning_level":"medium","supported_reasoning_levels":[{"effort":"low"},{"effort":"medium"},{"effort":"high"},{"effort":"xhigh"},{"effort":"max"},{"effort":"ultra"}]},
  {"slug":"small-fixture","visibility":"list","context_window":8192,"input_modalities":["text"],"default_reasoning_level":"high","supported_reasoning_levels":[{"effort":"none"},{"effort":"high"}]},
  {"slug":"hidden-fixture","visibility":"hide","context_window":8192,"supported_reasoning_levels":[]}
@@ -72,7 +73,7 @@ func TestProviderCatalogCacheAndAccountIsolation(t *testing.T) {
 		t.Fatal("catalog fetched per caller", count.Load())
 	}
 	c, err := e.models(e.ctx, true)
-	if err != nil || len(c.Models) != 2 {
+	if err != nil || len(c.Models) != 3 {
 		t.Fatal(c, err)
 	}
 	first, _ := c.model(defaultModel)
@@ -284,7 +285,7 @@ func TestCatalogProtocolUpgradeRefreshesWithoutResettingPreferences(t *testing.T
 	if err = e.setModelPreference(e.ctx, "local", "model", "small-fixture", c); err != nil {
 		t.Fatal(err)
 	}
-	c.ClientVersion = "0.153.4"
+	c.ClientVersion = "0.159.2"
 	if err = writeJSON(filepath.Join(e.AdminDir, "model-catalog.json"), c); err != nil {
 		t.Fatal(err)
 	}

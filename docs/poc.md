@@ -17,7 +17,7 @@ a boot/login service.
 
 New quick setups enable memory, the 03:00 dream, catch-up, personal exploration
 (12 model calls/day, five minutes/run, with search), and the declared network
-policy. Fresh setups use Sol 6.1 medium with a 272000-token context.
+policy. Fresh setups use Sol 6.2 medium with a 272000-token context.
 The host timezone is detected, including Android's system timezone. Repeating
 setup preserves existing custom settings and explicitly disabled features.
 
@@ -41,9 +41,9 @@ Files are private plaintext, not encrypted. Configuration updates are atomic.
 ## Providers
 
 - **ChatGPT Plus/Pro:** `alina setup login` runs a dedicated OAuth device login.
-  The default model is `gpt-6.1-sol`, with a 272,000-token working window.
-  Chat and checkpoints use medium; dream uses xhigh. Workers default to Sol 6.1
-  medium, with effort chosen by Alina. Hosted search uses Sol 6 high. See
+  The default model is `gpt-6.2-sol`, with a 272,000-token working window.
+  Chat, checkpoints and workers default to medium, dreams to max and hosted
+  search to high. Alina can select worker effort for each task. See
   [model defaults and verification](astra.md).
   Enable device login in ChatGPT security settings if required. The fallback
   `alina setup login browser` uses PKCE and validates OAuth state. Its callback binds

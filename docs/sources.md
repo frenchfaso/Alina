@@ -25,6 +25,10 @@ the protocol adapters and operating model:
   checked 2026-09-30. Live A15 catalog queries with 0.159.2 expose Sol 6.1
   and low/medium/high/xhigh/max; the previous 0.156.0 query hides the model.
   Catalog account/preference identity stays unchanged.
+- [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) and
+  [GPT-6.2 migration](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-sol),
+  checked 2026-11-19. The 0.170.0 catalog exposes Sol 6.2 on the A15. A live
+  medium request accepted reusable instructions as a leading developer message.
 - [OpenAI web search](https://developers.openai.com/api/docs/guides/tools-web-search):
   Responses tool and citation annotations.
 - [OpenCode Go](https://opencode.ai/docs/go/): model endpoints, client identity

@@ -15,12 +15,12 @@ import (
 	_ "time/tzdata"
 )
 
-const Version = "0.20.7-poc"
+const Version = "0.20.9-poc"
 
-// Codex ChatGPT model catalog, 2026-09-30. These are backend limits, not
-// the larger public API window. ContextTokens remains user configurable.
-const defaultModel = "gpt-6.1-sol"
+const defaultModel = "gpt-6.2-sol"
 const defaultContextTokens = 272000
+
+// The ChatGPT catalog's upper bound is separate from Alina's working budget.
 const chatGPTMaxContextTokens = 872000
 
 type Config struct {
@@ -92,7 +92,7 @@ func DefaultConfig() Config {
 	d, _ := os.UserHomeDir()
 	return Config{
 		Version: 1, Provider: "chatgpt", Model: defaultModel,
-		ReasoningEffort: "medium", DreamEffort: "xhigh", CheckpointEffort: "medium", Verbosity: "low",
+		ReasoningEffort: "medium", DreamEffort: "max", CheckpointEffort: "medium", Verbosity: "low",
 		ContextTokens: defaultContextTokens, ModelTimeout: 600, MaxSteps: 40, CommandTimeout: 120,
 		WorkDir: d, Timezone: "Local", NetworkPolicy: "strict", OpenCodeAPI: "chat",
 		Search:   SearchConfig{Default: "openai"},
