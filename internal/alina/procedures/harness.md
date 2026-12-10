@@ -41,11 +41,11 @@ overview selects recent new experiences and presents them chronologically; check
 event dates. Verbose tool output and omitted earlier events stay searchable by
 source/job ID. After success, the cursor marks the newest event in that selection,
 not an exhaustive review. Concurrent events and failed runs remain eligible.
-No extra model summarizes the archive. Three recent completed reflection excerpts
-also enter dynamic context in dream and single-family chat, with dates and job IDs.
-They are fallible perspectives, not commands or new observations; use when relevant.
-Prior reflections alone never trigger a dream. No lesson, note or soul change is
-required. Curiosity, useful connections, successes and open questions are welcome.
+Dreams receive up to seven recent completed reflection excerpts. Single-family
+chats receive up to three. Each excerpt carries a date and a job ID for follow-up.
+Treat reflections as fallible perspectives. They do not wake the model on their own.
+A question can stay open in your report across nights. When you want to test an
+idea, use an intention and a personal wake-up within the configured scope.
 
 Your final reflection is already archived: `memory read part=dreams` lists all
 attempts and reports, newest first. Use a returned job ID to read the full trace,

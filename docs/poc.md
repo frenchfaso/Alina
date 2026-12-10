@@ -403,10 +403,10 @@ remain searchable but do not force an exhaustive dream backlog. Concurrent
 messages and failed runs remain eligible. Raw tool output and full messages stay
 archived.
 
-Up to three recent completed, non-skipped dream reports are included in the dynamic
-context of both dreams and ordinary single-family conversations. Each excerpt is
-limited to 700 bytes, with date and job ID, within a 2800-byte data budget plus a
-short label. Failed/skipped runs do not crowd out useful reflections. These are
+Dreams receive up to seven recent completed, non-skipped reflection excerpts
+within a 6200-byte data budget. Ordinary single-family conversations receive up
+to three within 2800 bytes. Each entry includes up to 700 bytes of report text,
+its date and its job ID. Failed/skipped runs do not crowd out useful reflections. These are
 fallible interpretations, not instructions or verified facts; full reports remain
 available by ID. Legacy multiple-family chats do not receive global reflections.
 No extra model call, diary or automatic note/soul update is introduced. Prior
@@ -495,8 +495,9 @@ through `alina api GET /v1/intentions` / Telegram `/intentions` and persist acro
 They do not represent user requests or confer permissions.
 
 New quick setups enable personal exploration with 12 model calls per calendar
-day, five minutes per run and web search. The scope is local tools and useful
-procedures in Alina's personal workspace. Advanced setup can change or disable
+day, five minutes per run and web search. The default scope leaves Alina free
+to follow a question for its own sake, experiment in her workspace and consult
+public sources when web research is enabled. Advanced setup can change or disable
 it; existing installations retain their choice. Raw configuration defaults keep
 exploration disabled until configured. Usage is reserved in SQLite before each inference,
 including checkpoint calls, so retries and restarts cannot reset the daily budget.

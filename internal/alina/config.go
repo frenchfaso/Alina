@@ -15,7 +15,7 @@ import (
 	_ "time/tzdata"
 )
 
-const Version = "0.21.0"
+const Version = "0.21.1-rc.1"
 
 const defaultModel = "gpt-6.2-sol"
 const defaultContextTokens = 272000
@@ -97,7 +97,7 @@ func DefaultConfig() Config {
 		WorkDir: d, Timezone: "Local", NetworkPolicy: "strict", OpenCodeAPI: "chat",
 		Search:   SearchConfig{Default: "openai"},
 		Memory:   MemoryConfig{Enabled: true, Dream: true, DreamCron: "0 3 * * *", CatchUp: true},
-		Autonomy: AutonomyConfig{MaxCalls: 12, Minutes: 5, Scope: "Explore installed tools and develop useful procedures inside your personal workspace."},
+		Autonomy: AutonomyConfig{MaxCalls: 12, Minutes: 5, Scope: "Follow questions and connections that interest you, even without an immediate use. Experiment in your workspace and consult public sources when web research is enabled."},
 	}
 }
 func LoadConfig(dir string) (Config, error) {

@@ -291,12 +291,16 @@ func (e *Engine) dreamStatus() map[string]any {
 
 // A small view of existing completed reports, shared by dream and conversation.
 // Prior reflection is context, never new evidence or a reason to wake the model.
-func (m *Memory) recentReflections(ctx context.Context) (string, error) {
+func (m *Memory) recentReflections(ctx context.Context, dreaming bool) (string, error) {
+	limit, budget := 3, 2800
+	if dreaming {
+		limit, budget = 7, 6200
+	}
 	rows, err := m.DB.QueryContext(ctx, `SELECT id,created,json_extract(payload,'$.output') FROM jobs
  WHERE status='completed' AND json_extract(payload,'$.kind')='dream'
  AND COALESCE(json_extract(payload,'$.skipped'),0)=0
  AND trim(COALESCE(json_extract(payload,'$.output'),''))!=''
- ORDER BY created DESC,id DESC LIMIT 3`)
+ ORDER BY created DESC,id DESC LIMIT ?`, limit)
 	if err != nil {
 		return "", err
 	}
@@ -308,7 +312,7 @@ func (m *Memory) recentReflections(ctx context.Context) (string, error) {
 			return "", err
 		}
 		line := jsonText(map[string]string{"job_id": id, "dream_started": created, "reflection_excerpt": truncate(report, 700)}) + "\n"
-		if b.Len()+len(line) > 2800 {
+		if b.Len()+len(line) > budget {
 			break
 		}
 		b.WriteString(line)
