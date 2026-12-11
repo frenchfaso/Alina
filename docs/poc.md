@@ -42,8 +42,8 @@ Files are private plaintext, not encrypted. Configuration updates are atomic.
 
 - **ChatGPT Plus/Pro:** `alina setup login` runs a dedicated OAuth device login.
   The default model is `gpt-6.3-astra`, with a 272,000-token working window.
-  Chat, checkpoints and workers default to medium, dreams to xhigh and hosted
-  search to high. Alina can select worker effort for each task. See
+  Chat, checkpoints, workers and hosted search default to medium. Dreams use
+  xhigh. Alina can select worker effort for each task. See
   [model defaults and verification](astra.md).
   Enable device login in ChatGPT security settings if required. The fallback
   `alina setup login browser` uses PKCE and validates OAuth state. Its callback binds
@@ -72,7 +72,7 @@ not save arbitrary remote files. Telegram uploads use the separate inbox below.
 
 OpenAI is the default search provider and reuses Alina's dedicated ChatGPT login.
 An empty `search.openai_model` selects `gpt-6.3-astra`, independently of the chat model.
-Hosted search uses high reasoning. Alina can override the search model and reasoning
+Hosted search uses medium reasoning. Alina can override the search model and reasoning
 for one direct call using the ChatGPT catalog; workers always use the configured defaults.
 Substantial research normally goes to a [bounded worker](delegation.md). No second key is required for the subscription route.
 OpenAI search uses Responses `web_search`. With an explicit OpenAI API key it

@@ -433,7 +433,7 @@ Sources: [official Codex catalog client](https://github.com/openai/codex/blob/ma
 ## Token efficiency
 
 Fresh installations use GPT-6.3 Astra with medium reasoning for chat, scheduled
-work, checkpoints and workers, xhigh for dreams, and high for hosted search.
+work, checkpoints, workers and hosted search. Dreams use xhigh.
 Alina can choose a different worker effort for an individual task. Verbosity
 defaults to low. Upgrades preserve
 explicit saved settings and personal `/model` and `/think` choices. To follow

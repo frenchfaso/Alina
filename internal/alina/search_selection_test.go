@@ -18,8 +18,14 @@ func TestSearchSelectionDefaultsAndOverrides(t *testing.T) {
 		}
 	}
 	j := &runningJob{Job: Job{ID: "search-override", Kind: "chat"}, ctx: e.ctx}
-	if _, err := e.tool(j, ToolCall{Name: "web_search", Arguments: `{"query":"fixture","model":"small-fixture","reasoning":"none"}`}); err != nil {
-		t.Fatal(err)
+	for _, raw := range []string{
+		`{"query":"fixture","model":"small-fixture","reasoning":"none"}`,
+		`{"query":"fixture","model":"small-fixture"}`,
+		`{"query":"fixture","reasoning":"high"}`,
+	} {
+		if _, err := e.tool(j, ToolCall{Name: "web_search", Arguments: raw}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, raw := range []string{`{"query":"fixture","model":"hidden-fixture"}`, `{"query":"fixture","model":"small-fixture","reasoning":"medium"}`, `{"query":"fixture","provider":"brave","model":"gpt-6-astra"}`} {
 		if _, err := e.tool(j, ToolCall{Name: "web_search", Arguments: raw}); err == nil {
@@ -38,16 +44,19 @@ func TestSearchSelectionDefaultsAndOverrides(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(*bodies) != 3 {
+	want := []searchSelection{
+		{"gpt-6.3-astra", "medium"}, // chat
+		{"gpt-6.3-astra", "medium"}, // worker
+		{"small-fixture", "none"},
+		{"small-fixture", "high"}, // catalog default when medium is unavailable
+		{"gpt-6.3-astra", "high"},
+	}
+	if len(*bodies) != len(want) {
 		t.Fatal(len(*bodies))
 	}
 	for n, b := range *bodies {
-		model, effort := defaultSearchModel, defaultSearchEffort
-		if n == 2 {
-			model, effort = "small-fixture", "none"
-		}
-		if b["model"] != model || b["reasoning"].(map[string]any)["effort"] != effort {
-			t.Fatal("selection mismatch", b)
+		if b["model"] != want[n].Model || b["reasoning"].(map[string]any)["effort"] != want[n].Effort {
+			t.Fatal("selection mismatch", n, want[n], b)
 		}
 		if strings.Contains(jsonText(b["input"]), "soul") {
 			t.Fatal("chat context leaked")

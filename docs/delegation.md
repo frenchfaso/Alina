@@ -73,14 +73,14 @@ a resource-quota system or an isolation boundary for hostile local users.
 
 ## Web research
 
-Hosted OpenAI search defaults to `gpt-6.3-astra` with `high` reasoning, independently
+Hosted OpenAI search defaults to `gpt-6.3-astra` with `medium` reasoning, independently
 of the conversation or worker model. An explicit `search.openai_model` replaces
 the default model. Search gets only its query and a small research prompt.
 
 In a direct user conversation Alina can override `model` and optionally
 `reasoning` for one `web_search` call when requested or justified. Overrides
 are checked against the cached ChatGPT catalog and require that same ChatGPT
-authentication route. Omitting effort chooses high when supported, otherwise
+authentication route. Omitting effort chooses medium when supported, otherwise
 the selected model's catalog default. Overrides never modify saved settings.
 Workers always use the configured search defaults. Tavily and Brave retain
 their existing key-based search paths and have no model/effort controls.

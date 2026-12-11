@@ -15,7 +15,7 @@ import (
 	_ "time/tzdata"
 )
 
-const Version = "0.21.1-rc.2"
+const Version = "0.21.1"
 
 const defaultModel = "gpt-6.3-astra"
 const defaultContextTokens = 272000

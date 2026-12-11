@@ -1,7 +1,7 @@
 # Model configuration
 
-Alina defaults to Astra 6.3 with medium for chat, checkpoints and workers,
-xhigh for dreams, and high for hosted search. Provider capabilities were checked on
+Alina defaults to Astra 6.3 with medium reasoning for chat, checkpoints,
+workers and hosted search. Dreams use xhigh. Provider capabilities were checked on
 2026-12-11 against official documentation and the ChatGPT catalog using
 protocol version 0.177.1.
 
@@ -14,7 +14,7 @@ protocol version 0.177.1.
 | `dream_reasoning_effort` | `xhigh` |
 | `checkpoint_reasoning_effort` | `medium` |
 | Worker model / default effort | `gpt-6.3-astra` / `medium` |
-| Hosted search effort | `high` |
+| Hosted search effort | `medium` |
 | `verbosity` | `low` |
 | `model_timeout_seconds` | `600` |
 | `search.default` | `openai` |
@@ -62,7 +62,7 @@ effective model and effort. See [configuration and diagnostics](operations.md).
 Existing ChatGPT configurations using the retired POC `gpt-5.4` default migrate
 on load to Astra 6.3. The old 32768-token default becomes 272000. Other selected
 models and custom context budgets remain unchanged. An old subscription search
-default becomes Astra 6.3 high. Explicit API-key search models are preserved.
+default becomes Astra 6.3 medium. Explicit API-key search models are preserved.
 Loading does not rewrite the configuration file; setup/save persists it.
 
 OpenAI search reuses the exact same `Auth` object as chat, including refresh and

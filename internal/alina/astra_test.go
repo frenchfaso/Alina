@@ -30,11 +30,11 @@ func TestChatGPTOAuthParametersSearchAndUsage(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		effort, instructions := "medium", prompt.Content
+		instructions := prompt.Content
 		if count == 3 {
-			effort, instructions = "high", searchPrompt
+			instructions = searchPrompt
 		}
-		if body["model"] != "gpt-6.3-astra" || body["reasoning"].(map[string]any)["effort"] != effort {
+		if body["model"] != "gpt-6.3-astra" || body["reasoning"].(map[string]any)["effort"] != "medium" {
 			t.Error("incorrect model parameters", body)
 		}
 		for _, key := range []string{"temperature", "top_p", "max_output_tokens", "prompt_cache_retention"} {

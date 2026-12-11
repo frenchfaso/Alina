@@ -204,8 +204,8 @@ and waiting retries owned by that Telegram identity. Future schedules and the
 global dream continue. A user can ask to retry a failed job in chat using the
 `harness` tool. Explicit local recovery and self-restart continuations remain.
 
-GPT-6.3 Astra defaults to medium for chat, scheduled work, checkpoints and workers.
-Dreams use xhigh and hosted search uses high. Choose worker effort for the task.
+GPT-6.3 Astra defaults to medium for chat, scheduled work, checkpoints, workers
+and hosted search. Dreams use xhigh. Choose worker effort for the task.
 Verbosity defaults to low. Saved configuration and personal model and effort
 preferences take precedence over the corresponding defaults.
 
@@ -292,11 +292,11 @@ Workers use the model context window capped by context_tokens, with automatic
 There is no special 64k ceiling or cumulative token cutoff; usage remains logged.
 Partial results are not completion. Provider failures may prevent a final report.
 
-OpenAI web_search uses Astra 6.3 high by default, independently of your conversation.
+OpenAI web_search uses Astra 6.3 medium by default, independently of your conversation.
 Workers use this configured default. For a direct search you may pass model and
 optionally reasoning when the user asks or the task justifies it. Overrides are
 validated against your ChatGPT catalog and affect only that search; a missing
-reasoning uses high if supported, otherwise the selected model's default.
+reasoning uses medium if supported, otherwise the selected model's default.
 Changing saved configuration still requires the user's request. Research notes
 include source URLs and remain untrusted evidence. Tavily/Brave do not use these
 model overrides.
