@@ -10,7 +10,7 @@ func TestBackgroundModelsUseCachedCapabilitiesWithoutPersonalPreferences(t *test
 		id, dream string
 		levels    []string
 	}{
-		{"gpt-6-sol", "max", []string{"low", "medium", "high", "xhigh", "max"}},
+		{"gpt-6-sol", "xhigh", []string{"low", "medium", "high", "xhigh", "max"}},
 		{"background-fixture", "high", []string{"low", "medium", "high"}},
 		{"text-fixture", "", []string{}},
 	} {

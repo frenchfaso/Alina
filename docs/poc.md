@@ -17,7 +17,7 @@ a boot/login service.
 
 New quick setups enable memory, the 03:00 dream, catch-up, personal exploration
 (12 model calls/day, five minutes/run, with search), and the declared network
-policy. Fresh setups use Sol 6.2 medium with a 272000-token context.
+policy. Fresh setups use Astra 6.3 medium with a 272000-token context.
 The host timezone is detected, including Android's system timezone. Repeating
 setup preserves existing custom settings and explicitly disabled features.
 
@@ -41,8 +41,8 @@ Files are private plaintext, not encrypted. Configuration updates are atomic.
 ## Providers
 
 - **ChatGPT Plus/Pro:** `alina setup login` runs a dedicated OAuth device login.
-  The default model is `gpt-6.2-sol`, with a 272,000-token working window.
-  Chat, checkpoints and workers default to medium, dreams to max and hosted
+  The default model is `gpt-6.3-astra`, with a 272,000-token working window.
+  Chat, checkpoints and workers default to medium, dreams to xhigh and hosted
   search to high. Alina can select worker effort for each task. See
   [model defaults and verification](astra.md).
   Enable device login in ChatGPT security settings if required. The fallback
@@ -71,7 +71,7 @@ configured default. Results include source URLs and bounded snippets. It does
 not save arbitrary remote files. Telegram uploads use the separate inbox below.
 
 OpenAI is the default search provider and reuses Alina's dedicated ChatGPT login.
-An empty `search.openai_model` selects `gpt-6.2-sol`, independently of the chat model.
+An empty `search.openai_model` selects `gpt-6.3-astra`, independently of the chat model.
 Hosted search uses high reasoning. Alina can override the search model and reasoning
 for one direct call using the ChatGPT catalog; workers always use the configured defaults.
 Substantial research normally goes to a [bounded worker](delegation.md). No second key is required for the subscription route.

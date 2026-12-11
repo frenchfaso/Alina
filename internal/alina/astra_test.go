@@ -34,7 +34,7 @@ func TestChatGPTOAuthParametersSearchAndUsage(t *testing.T) {
 		if count == 3 {
 			effort, instructions = "high", searchPrompt
 		}
-		if body["model"] != "gpt-6.2-sol" || body["reasoning"].(map[string]any)["effort"] != effort {
+		if body["model"] != "gpt-6.3-astra" || body["reasoning"].(map[string]any)["effort"] != effort {
 			t.Error("incorrect model parameters", body)
 		}
 		for _, key := range []string{"temperature", "top_p", "max_output_tokens", "prompt_cache_retention"} {
@@ -54,7 +54,7 @@ func TestChatGPTOAuthParametersSearchAndUsage(t *testing.T) {
 		} else {
 			prefix, _ := input[0].(map[string]any)
 			if body["instructions"] != "" || prefix["role"] != "developer" || prefix["content"] != instructions {
-				t.Error("reusable instructions must lead the GPT-6.2 input", body)
+				t.Error("reusable instructions must lead the GPT-6.3 input", body)
 			}
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -141,7 +141,7 @@ func TestAstraConfigMigrationAndLimits(t *testing.T) {
 }
 
 func TestGPT6DreamParametersWithoutPersonalSelection(t *testing.T) {
-	for _, model := range []string{"gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-astra"} {
+	for _, model := range []string{"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-astra"} {
 		t.Run(model, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var body map[string]any
@@ -151,7 +151,7 @@ func TestGPT6DreamParametersWithoutPersonalSelection(t *testing.T) {
 				}
 				reasoning, _ := body["reasoning"].(map[string]any)
 				text, _ := body["text"].(map[string]any)
-				if body["model"] != model || reasoning["effort"] != "max" || text["verbosity"] != "low" || body["prompt_cache_key"] != "alina-dream" {
+				if body["model"] != model || reasoning["effort"] != "xhigh" || text["verbosity"] != "low" || body["prompt_cache_key"] != "alina-dream" {
 					t.Error("lost background model parameters", body)
 				}
 				w.Header().Set("Content-Type", "text/event-stream")

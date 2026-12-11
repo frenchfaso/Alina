@@ -29,6 +29,9 @@ the protocol adapters and operating model:
   [GPT-6.2 migration](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-sol),
   checked 2026-11-19. The 0.170.0 catalog exposes Sol 6.2 on the A15. A live
   medium request accepted reusable instructions as a leading developer message.
+- [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra),
+  checked 2026-12-11. On the A15 the 0.177.1 catalog lists Astra 6.3 with
+  medium and xhigh support. The same account with 0.170.0 omits this model.
 - [OpenAI web search](https://developers.openai.com/api/docs/guides/tools-web-search):
   Responses tool and citation annotations.
 - [OpenCode Go](https://opencode.ai/docs/go/): model endpoints, client identity
