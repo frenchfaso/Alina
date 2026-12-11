@@ -17,7 +17,7 @@ a boot/login service.
 
 New quick setups enable memory, the 03:00 dream, catch-up, personal exploration
 (12 model calls/day, five minutes/run, with search), and the declared network
-policy. Fresh setups use Sol 6.2 medium with a 272000-token context.
+policy. Fresh setups use Astra 6.3 medium with a 272000-token context.
 The host timezone is detected, including Android's system timezone. Repeating
 setup preserves existing custom settings and explicitly disabled features.
 
@@ -41,9 +41,9 @@ Files are private plaintext, not encrypted. Configuration updates are atomic.
 ## Providers
 
 - **ChatGPT Plus/Pro:** `alina setup login` runs a dedicated OAuth device login.
-  The default model is `gpt-6.2-sol`, with a 272,000-token working window.
-  Chat, checkpoints and workers default to medium, dreams to max and hosted
-  search to high. Alina can select worker effort for each task. See
+  The default model is `gpt-6.3-astra`, with a 272,000-token working window.
+  Chat, checkpoints, workers and hosted search default to medium. Dreams use
+  xhigh. Alina can select worker effort for each task. See
   [model defaults and verification](astra.md).
   Enable device login in ChatGPT security settings if required. The fallback
   `alina setup login browser` uses PKCE and validates OAuth state. Its callback binds
@@ -71,8 +71,8 @@ configured default. Results include source URLs and bounded snippets. It does
 not save arbitrary remote files. Telegram uploads use the separate inbox below.
 
 OpenAI is the default search provider and reuses Alina's dedicated ChatGPT login.
-An empty `search.openai_model` selects `gpt-6.2-sol`, independently of the chat model.
-Hosted search uses high reasoning. Alina can override the search model and reasoning
+An empty `search.openai_model` selects `gpt-6.3-astra`, independently of the chat model.
+Hosted search uses medium reasoning. Alina can override the search model and reasoning
 for one direct call using the ChatGPT catalog; workers always use the configured defaults.
 Substantial research normally goes to a [bounded worker](delegation.md). No second key is required for the subscription route.
 OpenAI search uses Responses `web_search`. With an explicit OpenAI API key it
@@ -403,10 +403,10 @@ remain searchable but do not force an exhaustive dream backlog. Concurrent
 messages and failed runs remain eligible. Raw tool output and full messages stay
 archived.
 
-Up to three recent completed, non-skipped dream reports are included in the dynamic
-context of both dreams and ordinary single-family conversations. Each excerpt is
-limited to 700 bytes, with date and job ID, within a 2800-byte data budget plus a
-short label. Failed/skipped runs do not crowd out useful reflections. These are
+Dreams receive up to seven recent completed, non-skipped reflection excerpts
+within a 6200-byte data budget. Ordinary single-family conversations receive up
+to three within 2800 bytes. Each entry includes up to 700 bytes of report text,
+its date and its job ID. Failed/skipped runs do not crowd out useful reflections. These are
 fallible interpretations, not instructions or verified facts; full reports remain
 available by ID. Legacy multiple-family chats do not receive global reflections.
 No extra model call, diary or automatic note/soul update is introduced. Prior
@@ -495,8 +495,9 @@ through `alina api GET /v1/intentions` / Telegram `/intentions` and persist acro
 They do not represent user requests or confer permissions.
 
 New quick setups enable personal exploration with 12 model calls per calendar
-day, five minutes per run and web search. The scope is local tools and useful
-procedures in Alina's personal workspace. Advanced setup can change or disable
+day, five minutes per run and web search. The default scope leaves Alina free
+to follow a question for its own sake, experiment in her workspace and consult
+public sources when web research is enabled. Advanced setup can change or disable
 it; existing installations retain their choice. Raw configuration defaults keep
 exploration disabled until configured. Usage is reserved in SQLite before each inference,
 including checkpoint calls, so retries and restarts cannot reset the daily budget.

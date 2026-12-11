@@ -15,9 +15,9 @@ import (
 	_ "time/tzdata"
 )
 
-const Version = "0.21.0"
+const Version = "0.21.1"
 
-const defaultModel = "gpt-6.2-sol"
+const defaultModel = "gpt-6.3-astra"
 const defaultContextTokens = 272000
 
 // The ChatGPT catalog's upper bound is separate from Alina's working budget.
@@ -92,12 +92,12 @@ func DefaultConfig() Config {
 	d, _ := os.UserHomeDir()
 	return Config{
 		Version: 1, Provider: "chatgpt", Model: defaultModel,
-		ReasoningEffort: "medium", DreamEffort: "max", CheckpointEffort: "medium", Verbosity: "low",
+		ReasoningEffort: "medium", DreamEffort: "xhigh", CheckpointEffort: "medium", Verbosity: "low",
 		ContextTokens: defaultContextTokens, ModelTimeout: 600, MaxSteps: 40, CommandTimeout: 120,
 		WorkDir: d, Timezone: "Local", NetworkPolicy: "strict", OpenCodeAPI: "chat",
 		Search:   SearchConfig{Default: "openai"},
 		Memory:   MemoryConfig{Enabled: true, Dream: true, DreamCron: "0 3 * * *", CatchUp: true},
-		Autonomy: AutonomyConfig{MaxCalls: 12, Minutes: 5, Scope: "Explore installed tools and develop useful procedures inside your personal workspace."},
+		Autonomy: AutonomyConfig{MaxCalls: 12, Minutes: 5, Scope: "Follow questions and connections that interest you, even without an immediate use. Experiment in your workspace and consult public sources when web research is enabled."},
 	}
 }
 func LoadConfig(dir string) (Config, error) {

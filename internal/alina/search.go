@@ -12,7 +12,7 @@ import (
 )
 
 const defaultSearchModel = defaultModel
-const defaultSearchEffort = "high"
+const defaultSearchEffort = "medium"
 
 type searchSelection struct{ Model, Effort string }
 type searchSelectionKey struct{}

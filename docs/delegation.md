@@ -5,9 +5,9 @@ without carrying every intermediate result in the conversation. Quick lookups
 and small operations stay with Alina. Calendar stays with Alina too.
 
 `delegate capabilities` reads the cached ChatGPT catalog. `start` takes a clear
-task, necessary context, an optional supported Sol 6.2 reasoning level and optionally files.
+task, necessary context, an optional supported Astra 6.3 reasoning level and optionally files.
 Only that material enters the worker's context: no conversation history, soul,
-memories or private harness state. Sol 6.2 must be available in the account;
+memories or private harness state. Astra 6.3 must be available in the account;
 there is no silent model/provider substitution. Workers default to medium
 reasoning; Alina may choose a lower or higher supported level for the task.
 Capabilities include the default, available levels and budgets; consult them
@@ -73,14 +73,14 @@ a resource-quota system or an isolation boundary for hostile local users.
 
 ## Web research
 
-Hosted OpenAI search defaults to `gpt-6.2-sol` with `high` reasoning, independently
+Hosted OpenAI search defaults to `gpt-6.3-astra` with `medium` reasoning, independently
 of the conversation or worker model. An explicit `search.openai_model` replaces
 the default model. Search gets only its query and a small research prompt.
 
 In a direct user conversation Alina can override `model` and optionally
 `reasoning` for one `web_search` call when requested or justified. Overrides
 are checked against the cached ChatGPT catalog and require that same ChatGPT
-authentication route. Omitting effort chooses high when supported, otherwise
+authentication route. Omitting effort chooses medium when supported, otherwise
 the selected model's catalog default. Overrides never modify saved settings.
 Workers always use the configured search defaults. Tavily and Brave retain
 their existing key-based search paths and have no model/effort controls.

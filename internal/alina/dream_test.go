@@ -56,7 +56,7 @@ func TestDreamUsesNormalBudgetAndSharesHistory(t *testing.T) {
 	calls := 0
 	e := singleFamilyEngine(t, modelFunc(func(ctx context.Context, _ string, msg []Message, _ []ToolSpec, _ func(string)) (Message, error) {
 		calls++
-		if ctx.Value(reasoningEffortKey{}) != "max" {
+		if ctx.Value(reasoningEffortKey{}) != "xhigh" {
 			return Message{}, errors.New("missing dream effort")
 		}
 		if calls < 8 {
@@ -190,42 +190,54 @@ func TestRecentReflectionsSharedBoundedAndDoNotWakeDream(t *testing.T) {
 		return Message{}, errors.New("unexpected inference")
 	}))
 	now := time.Now().UTC()
-	for i := 0; i < 8; i++ {
+	for i := 0; i < 11; i++ {
 		j := Job{ID: "reflection-" + strconv.Itoa(i), Kind: "dream", Status: "completed", Created: now.Add(time.Duration(i) * time.Minute), Output: "Thought-" + strconv.Itoa(i) + " " + strings.Repeat("é", 900)}
-		if i == 5 {
+		if i == 8 {
 			j.Status = "failed"
 		}
-		if i == 6 {
+		if i == 9 {
 			j.Skipped = true
 		}
-		if i == 7 {
+		if i == 10 {
 			j.Kind = "chat"
 		}
 		if _, err := e.Memory.DB.Exec("INSERT INTO jobs(id,owner,created,status,payload) VALUES(?,?,?,?,?)", j.ID, "system", j.Created.Format(time.RFC3339Nano), j.Status, jsonText(j)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	view, err := e.Memory.recentReflections(e.ctx)
-	if err != nil || len(view) > 3100 || !strings.Contains(view, "Thought-4") || !strings.Contains(view, "Thought-2") {
-		t.Fatal(view, err)
-	}
-	for _, v := range []string{"Thought-0", "Thought-1", "Thought-5", "Thought-6", "Thought-7"} {
-		if strings.Contains(view, v) {
-			t.Fatal("wrong reflection included", v)
+	for _, tc := range []struct {
+		kind        string
+		engine      *Engine
+		count       int
+		maxViewSize int
+	}{
+		{"chat", e, 3, 3100},
+		{"chat", e.localEngine(), 3, 3100},
+		{"dream", e, 7, 6500},
+	} {
+		view, err := e.Memory.recentReflections(e.ctx, tc.kind == "dream")
+		if err != nil || len(view) > tc.maxViewSize || strings.Count(view, "reflection_excerpt") != tc.count {
+			t.Fatalf("%s reflection view: %v, %q", tc.kind, err, view)
 		}
-	}
-	if strings.Index(view, "Thought-4") > strings.Index(view, "Thought-2") {
-		t.Fatal("not recent first")
-	}
-	for _, engine := range []*Engine{e, e.localEngine()} {
-		j := &runningJob{Job: Job{Session: "check", Kind: "chat"}, ctx: e.ctx}
-		text, err := engine.runtimeContext(j)
+		job := &runningJob{Job: Job{Session: "check", Kind: tc.kind}, ctx: e.ctx}
+		text, err := tc.engine.runtimeContext(job)
 		if err != nil || !strings.Contains(text, view) {
-			t.Fatal("reflection absent from runtime", err)
+			t.Fatalf("%s runtime is missing its reflection view: %v", tc.kind, err)
+		}
+		last := -1
+		for i := 10; i >= 0; i-- {
+			pos := strings.Index(text, "Thought-"+strconv.Itoa(i)+" ")
+			want := i <= 7 && i > 7-tc.count
+			if (pos >= 0) != want || (want && pos <= last) {
+				t.Fatalf("%s: wrong selection or order for thought %d", tc.kind, i)
+			}
+			if want {
+				last = pos
+			}
 		}
 	}
 	j := &runningJob{Job: Job{Session: "idle", Kind: "dream"}, ctx: e.ctx}
-	if _, err = e.dream(j, now); err != nil || !j.Skipped {
+	if _, err := e.dream(j, now); err != nil || !j.Skipped {
 		t.Fatal("reflection woke idle dream", err)
 	}
 }

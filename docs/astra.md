@@ -1,34 +1,32 @@
 # Model configuration
 
-Alina defaults to Sol 6.2 with medium for chat, checkpoints and workers,
-max for dreams, and high for hosted search. Provider capabilities were checked on
-2026-11-19 against official documentation and the ChatGPT catalog using
-protocol version 0.170.0.
+Alina defaults to Astra 6.3 with medium reasoning for chat, checkpoints,
+workers and hosted search. Dreams use xhigh. Provider capabilities were checked on
+2026-12-11 against official documentation and the ChatGPT catalog using
+protocol version 0.177.1.
 
 | Setting | Default |
 | --- | --- |
-| `model` | `gpt-6.2-sol` |
+| `model` | `gpt-6.3-astra` |
 | `context_tokens` | `272000` |
 | Compaction trigger | strictly above 90%, or 244800 tokens |
 | `reasoning_effort` | `medium` |
-| `dream_reasoning_effort` | `max` |
+| `dream_reasoning_effort` | `xhigh` |
 | `checkpoint_reasoning_effort` | `medium` |
-| Worker model / default effort | `gpt-6.2-sol` / `medium` |
-| Hosted search effort | `high` |
+| Worker model / default effort | `gpt-6.3-astra` / `medium` |
+| Hosted search effort | `medium` |
 | `verbosity` | `low` |
 | `model_timeout_seconds` | `600` |
 | `search.default` | `openai` |
-| `search.openai_model` | empty: `gpt-6.2-sol`, independent of chat |
+| `search.openai_model` | empty: `gpt-6.3-astra`, independent of chat |
 
-The authenticated Codex catalog reports `context_window=500000`,
-`max_context_window=872000` and default reasoning `low` for Sol 6.2. Alina
-allocates 272000 tokens by default, with 872000 as the configurable upper bound
-for this ChatGPT adapter. The public API model card lists a total window of
-1050000 tokens and up to 128000 output tokens.
+The authenticated Codex catalog reports a 272000-token context window,
+an 872000-token maximum and medium reasoning for Astra 6.3. Alina uses the
+standard window by default.
 
-Alina supports `low`, `medium`, `high`, `xhigh` and `max` for Sol 6.2.
-Codex's `ultra` is an orchestration mode. GPT-6 models in Alina use Responses
-for function calling. For GPT-6.2, the reusable prompt leads `input` as a
+Alina supports `low`, `medium`, `high`, `xhigh` and `max` for Astra 6.3.
+Telegram offers only the supported request levels from the account catalog.
+For GPT-6.2 and GPT-6.3 Astra, the reusable prompt leads `input` as a
 `developer` message so it is eligible for prefix caching.
 The adapter uses provider defaults for sampling, output limits, service tier
 and cache lifetime.
@@ -62,9 +60,9 @@ saved global settings; `doctor --live`, also while stopped, checks the configure
 model and selected search provider. Telegram `/status` reports the person's
 effective model and effort. See [configuration and diagnostics](operations.md).
 Existing ChatGPT configurations using the retired POC `gpt-5.4` default migrate
-on load to Sol 6.2; its old 32768-token default becomes 272000. Other selected
+on load to Astra 6.3. The old 32768-token default becomes 272000. Other selected
 models and custom context budgets remain unchanged. An old subscription search
-default becomes Sol 6.2 high. Explicit API-key search models are preserved.
+default becomes Astra 6.3 medium. Explicit API-key search models are preserved.
 Loading does not rewrite the configuration file; setup/save persists it.
 
 OpenAI search reuses the exact same `Auth` object as chat, including refresh and
@@ -75,16 +73,16 @@ override with separate billing; errors never trigger a paid fallback.
 
 ## Evidence and limits
 
-- [GPT-6.2 Sol model card](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
-- [GPT-6.2 migration and prompting](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-sol)
-- [Codex 0.170.0 model catalog](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/models-manager/models.json)
+- [GPT-6.3 Astra model card](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+- [GPT-6.3 migration and prompting](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra)
+- [Codex 0.177.1](https://github.com/openai/codex/releases/tag/rust-v0.177.1)
 - [Codex model availability](https://learn.chatgpt.com/docs/models)
 - [Reasoning continuity](https://developers.openai.com/api/docs/guides/reasoning#preserve-reasoning-across-calls)
 - [Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)
 
-The catalog is evidence of configured capabilities, not a large-context live
-benchmark or universal Plus/Pro entitlement. Request tests use a local HTTP
-fixture; real model and hosted-search access still require Alina's own login.
+Catalog availability depends on the account. Large contexts were not benchmarked.
+Request tests use a local HTTP fixture. Live checks of the model and hosted
+search require Alina's own login.
 No credentials from Codex or another application are imported.
 
 Telegram `/model` and `/think` now obtain choices from the authenticated provider

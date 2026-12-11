@@ -302,11 +302,11 @@ type responseBody struct {
 // Known Responses capabilities are independent of the installation default.
 // Cached catalog metadata supplies reasoning capabilities for other models.
 func gpt6ResponsesModel(model string) bool {
-	return gpt62ResponsesModel(model) || model == "gpt-6.1-sol" || model == "gpt-6-sol" || model == "gpt-6-astra"
+	return usesDeveloperPrefix(model) || model == "gpt-6.1-sol" || model == "gpt-6-sol" || model == "gpt-6-astra"
 }
 
-func gpt62ResponsesModel(model string) bool {
-	return model == "gpt-6.2-sol" || model == "gpt-6.2-astra"
+func usesDeveloperPrefix(model string) bool {
+	return model == "gpt-6.3-astra" || model == "gpt-6.2-sol" || model == "gpt-6.2-astra"
 }
 
 func (p *Provider) responsesReasoning(ctx context.Context, model string, search bool) string {
@@ -319,9 +319,8 @@ func (p *Provider) responsesReasoning(ctx context.Context, model string, search 
 func (p *Provider) responses(ctx context.Context, endpoint, model, key, account, session string, msg []Message, tools []ToolSpec, search bool, delta func(string)) (Message, error) {
 	started := time.Now()
 	system, input := responseInput(p.prepareImages(msg))
-	// GPT-6.2 appends top-level instructions after input. Put the reusable
-	// prompt first so it can be cached as part of the conversation prefix.
-	if system != "" && gpt62ResponsesModel(model) {
+	// Keep the reusable developer prompt in the cacheable conversation prefix.
+	if system != "" && usesDeveloperPrefix(model) {
 		input = append([]any{map[string]any{"role": "developer", "content": system}}, input...)
 		system = ""
 	}

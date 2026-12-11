@@ -432,8 +432,8 @@ Sources: [official Codex catalog client](https://github.com/openai/codex/blob/ma
 
 ## Token efficiency
 
-Fresh installations use GPT-6.2 Sol with medium reasoning for chat, scheduled
-work, checkpoints and workers, max for dreams, and high for hosted search.
+Fresh installations use GPT-6.3 Astra with medium reasoning for chat, scheduled
+work, checkpoints, workers and hosted search. Dreams use xhigh.
 Alina can choose a different worker effort for an individual task. Verbosity
 defaults to low. Upgrades preserve
 explicit saved settings and personal `/model` and `/think` choices. To follow
@@ -441,7 +441,7 @@ the global defaults again, use `/model default` (which also clears effort).
 
 Alina keeps system instructions and tool schemas stable, appends changing runtime
 snapshots to conversation history, and replays encrypted reasoning and assistant
-phase with `store: false`. On GPT-6.2, a leading `developer` message keeps the
+phase with `store: false`. On GPT-6.2 and GPT-6.3 Astra, a leading `developer` message keeps the
 reusable prompt in the cacheable prefix. Stable per-conversation cache keys
 support reuse.
 Long tool results, memory retrieval and dream overviews are bounded; the harness
