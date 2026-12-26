@@ -336,6 +336,7 @@ func (w *apiResponse) Write(p []byte) (int, error) {
 }
 
 type jobSummary struct {
+	Silent          bool       `json:"silent,omitempty"`
 	ID              string     `json:"id"`
 	Kind            string     `json:"kind"`
 	Status          string     `json:"status"`
@@ -350,7 +351,7 @@ type jobSummary struct {
 func (e *Engine) jobSummaries(jobs []Job) []jobSummary {
 	out := make([]jobSummary, 0, len(jobs))
 	for _, j := range jobs {
-		row := jobSummary{ID: j.ID, Kind: j.Kind, Status: j.Status, Activity: j.Activity, Created: j.Created, PendingSteering: j.PendingSteering, RetryCount: j.RetryCount}
+		row := jobSummary{ID: j.ID, Silent: j.Silent, Kind: j.Kind, Status: j.Status, Activity: j.Activity, Created: j.Created, PendingSteering: j.PendingSteering, RetryCount: j.RetryCount}
 		if owner, ok := e.Config.person(j.Owner); ok && owner.scope() == e.Scope {
 			row.OwnerName = owner.Name
 		}

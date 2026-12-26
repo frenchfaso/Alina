@@ -2,6 +2,8 @@ package alina
 
 import (
 	"context"
+	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,5 +46,29 @@ func TestTermuxDNSConfig(t *testing.T) {
 	defer conn.Close()
 	if conn.RemoteAddr().String() != "127.0.0.1:53" {
 		t.Fatal(conn.RemoteAddr())
+	}
+}
+
+func TestDNSFallbackOnlyBeforeDispatch(t *testing.T) {
+	for _, tc := range []struct {
+		err   error
+		retry bool
+	}{
+		{&net.DNSError{IsTimeout: true}, true}, {&net.DNSError{IsTemporary: true}, true},
+		{&net.DNSError{IsNotFound: true, IsTemporary: true}, false}, {context.DeadlineExceeded, false}, {nil, false},
+	} {
+		calls := 0
+		dial := withDNSFallback(func(context.Context, string, string) (net.Conn, error) { return nil, tc.err },
+			func(ctx context.Context, _, _ string) (net.Conn, error) {
+				if _, ok := ctx.Deadline(); !ok {
+					t.Fatal("unbounded DNS retry")
+				}
+				calls++
+				return nil, tc.err
+			})
+		_, err := dial(t.Context(), "tcp", "example.test:443")
+		if !errors.Is(err, tc.err) || (calls == 1) != tc.retry {
+			t.Fatal(tc, calls, err)
+		}
 	}
 }

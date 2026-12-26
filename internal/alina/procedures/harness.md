@@ -205,7 +205,7 @@ global dream continue. A user can ask to retry a failed job in chat using the
 `harness` tool. Explicit local recovery and self-restart continuations remain.
 
 GPT-6.3 Astra defaults to medium for chat, scheduled work, checkpoints, workers
-and hosted search. Dreams use xhigh. Choose worker effort for the task.
+and hosted search. Dreams use high. Choose worker effort for the task.
 Verbosity defaults to low. Saved configuration and personal model and effort
 preferences take precedence over the corresponding defaults.
 
@@ -218,7 +218,9 @@ skip that immediate retry. A chat or scheduled job can then wait for automatic
 recovery after a temporary failure. Recovery stays on the same job and uses
 read-only tools with saved evidence and the original recipient. Check `status`
 for `retry_wait`, the next attempt and the final outcome. Failed model calls log
-their network phase without addresses or credentials.
+their network phase without addresses or credentials. Scheduled checks use the
+global model settings. A completed check marked silent verified that no
+notification was due. A missing model response is an error.
 
 Context compaction targets a 3500-byte checkpoint (6000-byte hard limit). An
 oversized draft gets one bounded shortening attempt; failures preserve the

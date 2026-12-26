@@ -51,7 +51,7 @@ func retryableJobError(err error) bool {
 }
 
 func (e *Engine) canRetryJob(job Job) bool {
-	if job.Kind != "" && job.Kind != "chat" || job.Continuation != "" || job.ServiceNotice != "" {
+	if job.Kind != "" && job.Kind != "chat" && job.Kind != "scheduled" || job.Continuation != "" || job.ServiceNotice != "" {
 		return false
 	}
 	if strings.HasPrefix(job.Owner, "telegram:") && !e.Config.Telegram.Enabled {
@@ -68,7 +68,7 @@ func (e *Engine) canRetryJob(job Job) bool {
 func (e *Engine) requestJobRetry(request *runningJob, id string, now time.Time) (Job, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if !safeID(request.ID) || !e.canRetryJob(request.Job) || request.RetryCount > 0 || strings.HasPrefix(request.ID, "cron-") {
+	if !safeID(request.ID) || !e.canRetryJob(request.Job) || request.RetryCount > 0 || request.Kind == "scheduled" || strings.HasPrefix(request.ID, "cron-") {
 		return Job{}, errors.New("request recovery from a direct user conversation")
 	}
 	if request.ctx.Err() != nil {

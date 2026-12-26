@@ -230,10 +230,14 @@ func TestJobRetryNetworkRecoveryBringsAttemptForward(t *testing.T) {
 			t.Fatal(err)
 		}
 		waiting := awaitStatus(t, e, job.ID, jobRetryWait)
-		e.expediteJobRetries(e.ctx, time.Now())
+		other, err := e.SubmitKey("other", "local", "ping", "other")
+		if err != nil {
+			t.Fatal(err)
+		}
+		awaitStatus(t, e, other.ID, "completed")
 		synctest.Wait()
 		got := awaitStatus(t, e, job.ID, "completed")
-		if calls.Load() != 2 || got.RetryCount != 1 || time.Now().UnixMilli() >= waiting.RetryAtMS {
+		if calls.Load() != 3 || got.RetryCount != 1 || time.Now().UnixMilli() >= waiting.RetryAtMS {
 			t.Fatal("recovery waited for the original retry deadline", got)
 		}
 	})

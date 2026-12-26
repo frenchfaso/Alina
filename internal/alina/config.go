@@ -15,7 +15,7 @@ import (
 	_ "time/tzdata"
 )
 
-const Version = "0.21.1"
+const Version = "0.21.2"
 
 const defaultModel = "gpt-6.3-astra"
 const defaultContextTokens = 272000
@@ -92,7 +92,7 @@ func DefaultConfig() Config {
 	d, _ := os.UserHomeDir()
 	return Config{
 		Version: 1, Provider: "chatgpt", Model: defaultModel,
-		ReasoningEffort: "medium", DreamEffort: "xhigh", CheckpointEffort: "medium", Verbosity: "low",
+		ReasoningEffort: "medium", DreamEffort: "high", CheckpointEffort: "medium", Verbosity: "low",
 		ContextTokens: defaultContextTokens, ModelTimeout: 600, MaxSteps: 40, CommandTimeout: 120,
 		WorkDir: d, Timezone: "Local", NetworkPolicy: "strict", OpenCodeAPI: "chat",
 		Search:   SearchConfig{Default: "openai"},

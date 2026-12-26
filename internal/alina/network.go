@@ -72,13 +72,35 @@ func dnsServers(config string) ([]string, error) {
 	return servers, nil
 }
 
+type dialFunc func(context.Context, string, string) (net.Conn, error)
+
+// A mobile network may drop UDP. Only retry temporary resolution failures,
+// before any HTTP request, within the original dial budget.
+func withDNSFallback(primary, fallback dialFunc) dialFunc {
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		conn, err := primary(ctx, network, address)
+		var dns *net.DNSError
+		if ctx.Err() != nil || !errors.As(err, &dns) || dns.IsNotFound || !(dns.IsTimeout || dns.IsTemporary) {
+			return conn, err
+		}
+		return fallback(ctx, network, address)
+	}
+}
+
 var hostHTTPTransport = sync.OnceValue(func() *http.Transport {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	prefix := termuxPrefix()
 	if prefix == "" {
 		return transport
 	}
-	transport.DialContext = (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Resolver: hostResolver(prefix)}).DialContext
+	resolver := hostResolver(prefix)
+	primary := &net.Dialer{KeepAlive: 30 * time.Second, Resolver: resolver}
+	fallback := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second, Resolver: &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, _, addr string) (net.Conn, error) {
+		return resolver.Dial(ctx, "tcp", addr)
+	}}}
+	transport.DialContext = withDNSFallback(primary.DialContext, fallback.DialContext)
 	// Respect explicit Go trust-store overrides. Otherwise add Termux's CA
 	// bundle to the normal Android roots; TLS verification remains enabled.
 	if os.Getenv("SSL_CERT_FILE") == "" && os.Getenv("SSL_CERT_DIR") == "" {

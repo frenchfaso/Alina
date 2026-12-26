@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -89,6 +90,10 @@ func (e *Engine) getLocked(id string) (Job, bool) {
 	var j Job
 	if json.Unmarshal([]byte(payload), &j) != nil || j.ID != id {
 		return Job{}, false
+	}
+	// Older schedulers persisted ordinary timed jobs as chats.
+	if (j.Kind == "chat" || j.Kind == "") && strings.HasPrefix(j.ID, "cron-") && strings.HasPrefix(j.Session, "task-") {
+		j.Kind = "scheduled"
 	}
 	return j, true
 }

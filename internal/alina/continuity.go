@@ -122,7 +122,7 @@ func (m jobModel) inferOnce(ctx context.Context, purpose string, call func(conte
 	// Each worker runs its loop sequentially and holds a global lifetime slot.
 	// Its inference need not hold the conversation gate or serialize other workers.
 	if m.j.Kind != "delegate" {
-		release, err := m.e.gate.acquire(ctx, m.j.Kind == "dream" || m.j.Kind == "initiative" || m.j.RetryCount > 0)
+		release, err := m.e.gate.acquire(ctx, m.j.Kind == "scheduled" || m.j.Kind == "dream" || m.j.Kind == "initiative" || m.j.RetryCount > 0)
 		if err != nil {
 			return Message{}, err
 		}
@@ -190,12 +190,26 @@ func (m jobModel) inferOnce(ctx context.Context, purpose string, call func(conte
 	}
 	m.e.Events.emit("model.started", nil, "job_id", m.j.ID, "call_id", callID, "provider", provider, "model", model, "purpose", purpose, "reasoning", effort)
 	trace := newNetworkTrace()
+	if purpose == "turn" && m.j.Kind == "chat" && strings.HasPrefix(m.j.Owner, "telegram:") {
+		ctx = context.WithValue(ctx, commentaryKey{}, func(text string) { m.e.commentary(m.j, text) })
+	}
 	answer, err := call(trace.context(ctx))
 	fields := []any{"job_id", m.j.ID, "call_id", callID, "duration_ms", time.Since(started).Milliseconds(), "usage", answer.Usage}
+	if trace.firstText > 0 {
+		fields = append(fields, "ttft_ms", trace.firstText.Milliseconds())
+	}
 	if err != nil && trace.used() {
 		fields = append(fields, trace.fields()...)
 	}
 	m.e.Events.emit("model.finished", err, fields...)
+	if purpose != "search" {
+		root := m.e.global
+		if retryableJobError(err) {
+			root.providerDown.Store(true)
+		} else if err == nil && root.providerDown.Swap(false) {
+			root.expediteJobRetries(root.ctx, time.Now())
+		}
+	}
 	if answer.Usage != nil {
 		m.e.mu.Lock()
 		m.j.Usage.add(*answer.Usage)
@@ -318,6 +332,15 @@ func (e *Engine) compact(j *runningJob, history []Message, path string, overhead
 		}
 	}
 	kept = append(kept, history[cut:]...)
+	// The first surviving snapshot must stand alone after the prefix is removed.
+	for i, m := range kept {
+		if m.Runtime && strings.HasPrefix(m.Content, "<runtime_context>") {
+			if before, ok := strings.CutSuffix(m.Content, runtimeBoundary+unchangedMemory); ok {
+				kept[i].Content = before + runtimeBoundary + lastMemory(history[:cut])
+			}
+			break
+		}
+	}
 	if estimate(kept)+500 > budget {
 		return history, errors.New("current request and visual inputs exceed available context; reduce input or increase context_tokens")
 	}
@@ -327,7 +350,7 @@ func (e *Engine) compact(j *runningJob, history []Message, path string, overhead
 		archive = filepath.Join(e.Dir, "delegates", j.ID, "archives", contentID(jsonText(prefix))+".json")
 	}
 	if _, err := os.Stat(archive); os.IsNotExist(err) {
-		if err = writeJSON(archive, prefix); err != nil {
+		if err = writeTranscript(archive, prefix); err != nil {
 			return nil, err
 		}
 	}
@@ -384,7 +407,7 @@ func (e *Engine) compact(j *runningJob, history []Message, path string, overhead
 	if estimate(next) > budget {
 		return history, errors.New("checkpoint exceeds available context; original transcript retained")
 	}
-	if err := writeJSON(path, next); err != nil {
+	if err := writeTranscript(path, next); err != nil {
 		return history, err
 	}
 	e.Events.emit("context.compacted", nil, "job_id", j.ID, "messages", len(next))

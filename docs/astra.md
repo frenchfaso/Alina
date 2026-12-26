@@ -1,7 +1,7 @@
 # Model configuration
 
 Alina defaults to Astra 6.3 with medium reasoning for chat, checkpoints,
-workers and hosted search. Dreams use xhigh. Provider capabilities were checked on
+workers and hosted search. Dreams use high. Provider capabilities were checked on
 2026-12-11 against official documentation and the ChatGPT catalog using
 protocol version 0.177.1.
 
@@ -11,7 +11,7 @@ protocol version 0.177.1.
 | `context_tokens` | `272000` |
 | Compaction trigger | strictly above 90%, or 244800 tokens |
 | `reasoning_effort` | `medium` |
-| `dream_reasoning_effort` | `xhigh` |
+| `dream_reasoning_effort` | `high` |
 | `checkpoint_reasoning_effort` | `medium` |
 | Worker model / default effort | `gpt-6.3-astra` / `medium` |
 | Hosted search effort | `medium` |
@@ -38,7 +38,11 @@ The prompt encourages completion of authorized work, reasonable assumptions,
 proportional verification, concise replies in the user's language and English
 internal writing. Variable context is appended to the working transcript so it
 does not rewrite the cached prefix every turn. The implicit cache remains in use;
-actual cache counts are recorded when the backend returns them.
+actual cache counts are recorded when the backend returns them. Repeated
+memory snapshots reference their last identical copy in the working context.
+Compaction restores a full copy when needed. For streaming responses,
+`model.finished.ttft_ms` measures the delay to the first nonempty text delta
+when present. Only completed commentary items are used for early Telegram drafts.
 
 Compaction uses measured usage when available plus estimated growth, not a
 provider tokenizer. Original messages and encrypted items remain in saved JSON

@@ -151,7 +151,7 @@ func TestGPT6DreamParametersWithoutPersonalSelection(t *testing.T) {
 				}
 				reasoning, _ := body["reasoning"].(map[string]any)
 				text, _ := body["text"].(map[string]any)
-				if body["model"] != model || reasoning["effort"] != "xhigh" || text["verbosity"] != "low" || body["prompt_cache_key"] != "alina-dream" {
+				if body["model"] != model || reasoning["effort"] != "high" || text["verbosity"] != "low" || body["prompt_cache_key"] != "alina-dream" {
 					t.Error("lost background model parameters", body)
 				}
 				w.Header().Set("Content-Type", "text/event-stream")

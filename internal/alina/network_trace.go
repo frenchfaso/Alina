@@ -13,6 +13,7 @@ import (
 type networkTrace struct {
 	mu           sync.Mutex
 	started      time.Time
+	firstText    time.Duration // written by the synchronous SSE reader only
 	stage        int
 	gotConn      bool
 	reused       bool

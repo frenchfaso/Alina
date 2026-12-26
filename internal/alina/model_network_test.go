@@ -86,3 +86,29 @@ func TestInferenceNetworkRecovery(t *testing.T) {
 		})
 	}
 }
+
+func TestStreamProgressOnlyPublishesCompletedCommentary(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"type":"response.output_text.delta","delta":"partial"}
+
+data: {"type":"response.output_item.done","output_index":0,"item":{"type":"message","role":"assistant","phase":"commentary","content":[{"type":"output_text","text":"Checking."}]}}
+
+data: {"type":"response.output_item.done","output_index":1,"item":{"type":"reasoning","role":"assistant","phase":"commentary","content":[{"type":"output_text","text":"private"}]}}
+
+data: {"type":"response.output_item.done","output_index":2,"item":{"type":"message","role":"assistant","phase":"final_answer","content":[{"type":"output_text","text":"final"}]}}
+
+data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"Done"}]}]}}
+
+`)
+	}))
+	defer server.Close()
+	p := &Provider{Config: DefaultConfig(), Client: server.Client()}
+	var draft string
+	trace := newNetworkTrace()
+	ctx := context.WithValue(trace.context(t.Context()), commentaryKey{}, func(text string) { draft += text })
+	result, err := p.responses(ctx, server.URL, defaultModel, "test", "account", "test", nil, nil, false, nil)
+	if err != nil || result.Content != "Done" || draft != "Checking." || trace.firstText <= 0 {
+		t.Fatal(err, result.Content, draft, trace.firstText)
+	}
+}

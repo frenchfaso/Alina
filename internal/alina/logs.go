@@ -214,6 +214,10 @@ func errorInfo(err error) map[string]any {
 		}
 	case errors.As(err, &syntax):
 		code = "invalid_json"
+	case errors.Is(err, errEmptyResponse):
+		code = "empty_model_response"
+	case errors.Is(err, errInvalidCalls):
+		code = "invalid_tool_calls"
 	case errors.As(err, &provider):
 		code = "provider_response_error"
 	default:
@@ -233,6 +237,9 @@ func errorInfo(err error) map[string]any {
 		}
 	}
 	out := map[string]any{"code": code, "type": fmt.Sprintf("%T", err)}
+	if dns != nil {
+		out["dns_timeout"], out["dns_temporary"], out["dns_not_found"] = dns.IsTimeout, dns.IsTemporary, dns.IsNotFound
+	}
 	if process != nil {
 		out["exit_code"] = process.code
 	}

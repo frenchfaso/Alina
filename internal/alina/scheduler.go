@@ -123,7 +123,7 @@ func (s *Scheduler) Add(name, spec, prompt, owner string, catchup bool) (Schedul
 	if next.IsZero() {
 		return ScheduledTask{}, errors.New("schedule has no future occurrence")
 	}
-	t := ScheduledTask{ID: randomID(), Name: name, Cron: spec, Timezone: tz, Prompt: prompt, Owner: owner, Kind: "chat", Enabled: true, CatchUp: catchup, Next: next}
+	t := ScheduledTask{ID: randomID(), Name: name, Cron: spec, Timezone: tz, Prompt: prompt, Owner: owner, Kind: "scheduled", Enabled: true, CatchUp: catchup, Next: next}
 	return s.insert(t)
 }
 func (s *Scheduler) Change(id, action, owner string) error {
@@ -236,11 +236,15 @@ func (s *Scheduler) Tick(now time.Time) error {
 			// The same scheduled occurrence always has the same ID. A crash after
 			// submission but before checkpoint cannot replay it on restart.
 			key := "cron-" + contentID(t.ID + "/" + t.Next.UTC().Format(time.RFC3339))[:32]
-			j, err := s.Engine.submit("task-"+t.ID+"-"+key[len(key)-8:], t.Owner, t.Prompt, key, t.Kind)
+			kind := t.Kind
+			if kind == "chat" || kind == "" {
+				kind = "scheduled"
+			}
+			j, err := s.Engine.submit("task-"+t.ID+"-"+key[len(key)-8:], t.Owner, t.Prompt, key, kind)
 			if err != nil {
 				return err
 			}
-			s.Engine.Events.emit("scheduler.submitted", nil, "task_id", t.ID, "job_id", j.ID, "kind", t.Kind)
+			s.Engine.Events.emit("scheduler.submitted", nil, "task_id", t.ID, "job_id", j.ID, "kind", j.Kind)
 			t.LastJob = j.ID
 		}
 		if t.Once {
@@ -321,7 +325,7 @@ func (s *Scheduler) AddOnce(name, at, prompt, owner, origin, intentionID string)
 	if strings.TrimSpace(name) == "" || len(name) > 100 || strings.TrimSpace(prompt) == "" || len(prompt) > 16000 {
 		return ScheduledTask{}, errors.New("invalid task name or prompt")
 	}
-	kind := "chat"
+	kind := "scheduled"
 	if origin == "self" {
 		if !s.Engine.Config.Autonomy.Enabled {
 			return ScheduledTask{}, errors.New("enable personal exploration in alina setup first")

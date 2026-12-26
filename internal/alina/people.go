@@ -225,15 +225,18 @@ func (e *Engine) personContext(j *runningJob) string {
 	if len(e.Config.Users) == 0 {
 		return ""
 	}
+	identity := func(u User) string {
+		return jsonText(map[string]string{"id": u.ID, "name": u.Name, "family": u.Family})
+	}
 	text := "Memory scope: " + jsonText(e.Scope) + ".\n"
 	if u, ok := e.Config.person(j.Owner); ok {
-		text += "Current person: " + jsonText(u) + ".\n"
+		text += "Current person: " + identity(u) + ".\n"
 	}
 	if e.Scope != "global" {
 		text += "People sharing this memory (family membership is configured, never inferred):\n"
 		for _, u := range e.Config.Users {
 			if u.scope() == e.Scope {
-				text += jsonText(u) + "\n"
+				text += identity(u) + "\n"
 			}
 		}
 	} else {

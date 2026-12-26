@@ -52,6 +52,14 @@ type Provider struct {
 	Workspace      string
 }
 
+// Keep routing identifiers local while retaining a stable per-session cache key.
+func providerSession(session string) string {
+	if strings.Contains(session, "tg-") {
+		return "tg-" + contentID(session)[:32]
+	}
+	return session
+}
+
 func (p *Provider) Complete(ctx context.Context, session string, msg []Message, tools []ToolSpec, delta func(string)) (Message, error) {
 	if selected, ok := ctx.Value(selectedModelKey{}).(catalogModel); ok {
 		copy := *p
@@ -86,7 +94,7 @@ func (p *Provider) endpoint(fallback string) string {
 	return fallback
 }
 func (p *Provider) headers(key, session string) map[string]string {
-	return map[string]string{"Authorization": "Bearer " + key, "x-opencode-session": session}
+	return map[string]string{"Authorization": "Bearer " + key, "x-opencode-session": providerSession(session)}
 }
 func (p *Provider) chat(ctx context.Context, session string, msg []Message, tools []ToolSpec) (Message, error) {
 	messages := []any{}
@@ -316,8 +324,11 @@ func (p *Provider) responsesReasoning(ctx context.Context, model string, search 
 	return ""
 }
 
+type commentaryKey struct{}
+
 func (p *Provider) responses(ctx context.Context, endpoint, model, key, account, session string, msg []Message, tools []ToolSpec, search bool, delta func(string)) (Message, error) {
 	started := time.Now()
+	session = providerSession(session)
 	system, input := responseInput(p.prepareImages(msg))
 	// Keep the reusable developer prompt in the cacheable conversation prefix.
 	if system != "" && usesDeveloperPrefix(model) {
@@ -390,6 +401,8 @@ func (p *Provider) responses(ctx context.Context, endpoint, model, key, account,
 	} else {
 		done := false
 		items := map[int]json.RawMessage{}
+		progress, _ := ctx.Value(commentaryKey{}).(func(string))
+		trace, _ := ctx.Value(networkTraceKey{}).(*networkTrace)
 		e = readSSE(r.Body, func(data []byte) error {
 			if string(data) == "[DONE]" {
 				return nil
@@ -413,7 +426,20 @@ func (p *Provider) responses(ctx context.Context, endpoint, model, key, account,
 					return errors.New("invalid completed output item")
 				}
 				items[ev.OutputIndex] = ev.Item
+				// Publish only complete, explicitly public commentary. Partial text,
+				// reasoning and final answers must never become progress drafts.
+				if progress != nil {
+					var item struct{ Type, Role, Phase string }
+					if json.Unmarshal(ev.Item, &item) == nil && item.Type == "message" && item.Role == "assistant" && item.Phase == "commentary" {
+						if msg, err := parseResponse([]json.RawMessage{ev.Item}); err == nil {
+							progress(msg.Content)
+						}
+					}
+				}
 			case "response.output_text.delta":
+				if trace != nil && trace.firstText == 0 && ev.Delta != "" {
+					trace.firstText = time.Since(trace.started)
+				}
 				if delta != nil {
 					delta(ev.Delta)
 				}
@@ -512,15 +538,18 @@ func parseResponse(raw []json.RawMessage) (Message, error) {
 	return out, validateAssistant(out)
 }
 
+var errEmptyResponse = errors.New("provider returned no answer or tool calls")
+var errInvalidCalls = errors.New("provider returned invalid or duplicate tool calls; no tools executed")
+
 func validateAssistant(m Message) error {
 	if strings.TrimSpace(m.Content) == "" && len(m.Calls) == 0 {
-		return errors.New("provider returned no answer or tool calls")
+		return errEmptyResponse
 	}
 	seen := map[string]bool{}
 	for _, c := range m.Calls {
 		var args map[string]json.RawMessage
 		if c.ID == "" || c.Name == "" || seen[c.ID] || json.Unmarshal([]byte(c.Arguments), &args) != nil || args == nil {
-			return errors.New("provider returned invalid or duplicate tool calls; no tools executed")
+			return errInvalidCalls
 		}
 		seen[c.ID] = true
 	}

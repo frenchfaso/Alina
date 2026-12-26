@@ -125,7 +125,9 @@ func (m *Memory) recordMessage(ctx context.Context, now time.Time, j Job, msg *M
 		msg.ArchiveID = randomID()
 	}
 	role, text := messageContent(*msg)
-	if person, ok := m.Config.person(j.Owner); ok && msg.Role == "user" {
+	if j.Kind == "scheduled" && msg.Role == "user" {
+		role = "scheduled"
+	} else if person, ok := m.Config.person(j.Owner); ok && msg.Role == "user" {
 		text = "Speaker: " + jsonText(map[string]string{"id": person.ID, "name": person.Name}) + "\n\n" + text
 	}
 	if j.Kind == "dream" {
@@ -255,6 +257,9 @@ func (m *Memory) recentContext(ctx context.Context, source string, after int64) 
 		var r MemoryEntry
 		if err = rows.Scan(&r.ID, &r.Time, &r.Session, &r.Job, &r.Role, &r.Content); err != nil {
 			return "", err
+		}
+		if strings.HasPrefix(r.Session, "tg-") {
+			r.Session = "telegram"
 		}
 		r.Content = truncate(r.Content, 800)
 		entries = append(entries, r)

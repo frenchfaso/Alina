@@ -30,6 +30,7 @@ type Job struct {
 	Kind            string       `json:"kind,omitempty"`
 	Input           string       `json:"input"`
 	Status          string       `json:"status"`
+	Silent          bool         `json:"silent,omitempty"`
 	Skipped         bool         `json:"skipped,omitempty"`
 	Partial         bool         `json:"partial,omitempty"`
 	Output          string       `json:"output,omitempty"`
@@ -74,6 +75,7 @@ type Engine struct {
 	delegateSlots chan struct{}
 	restartMu     sync.Mutex
 	restarting    atomic.Bool
+	providerDown  atomic.Bool
 	managed       bool
 	Events        *EventLog
 	Scope         string
@@ -405,7 +407,7 @@ func (e *Engine) allow(j *runningJob, a Action) error {
 }
 func (e *Engine) activity(j *runningJob, text string) { e.mu.Lock(); j.Activity = text; e.mu.Unlock() }
 func (e *Engine) commentary(j *runningJob, text string) {
-	if j.Kind == "dream" || j.Kind == "initiative" || j.Kind == "delegate" || strings.TrimSpace(text) == "" {
+	if (j.Kind != "chat" && j.Kind != "") || strings.TrimSpace(text) == "" {
 		return
 	}
 	e.mu.Lock()
@@ -449,7 +451,7 @@ func (e *Engine) finish(j *runningJob, output string, err error) {
 		j.Error = "cannot persist job: " + er.Error()
 		e.Events.emit("job.persist_failed", er, "job_id", j.ID)
 	}
-	e.Events.emit("job.finished", err, "job_id", j.ID, "kind", j.Kind, "status", j.Status, "partial", j.Partial, "elapsed_ms", time.Since(j.Created).Milliseconds(), "usage", j.Usage)
+	e.Events.emit("job.finished", err, "job_id", j.ID, "kind", j.Kind, "status", j.Status, "partial", j.Partial, "silent", j.Silent, "elapsed_ms", time.Since(j.Created).Milliseconds(), "usage", j.Usage)
 	j.cancel()
 	j.cancel = nil
 	if persisted {

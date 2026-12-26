@@ -7,9 +7,18 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
+
+func writeTranscript(path string, messages []Message) error {
+	b, err := json.Marshal(messages)
+	if err != nil {
+		return err
+	}
+	return writeText(path, string(b))
+}
 
 // Chat, scheduled work, personal initiatives and reflection all use this loop.
 // Their differences are the initiating message, tools and execution budget.
@@ -27,32 +36,32 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}
-	occurrences := map[string]int{}
-	for i := range history {
-		if j.Kind == "delegate" {
-			break
-		}
-		role, text := messageContent(history[i])
-		text = e.Memory.redact(text)
-		fingerprint := contentID(role + "\n" + text)
-		n := occurrences[fingerprint]
-		occurrences[fingerprint]++
-		if syntheticMessage(history[i]) || history[i].ArchiveID != "" {
-			continue
-		}
-		err := e.Memory.DB.QueryRowContext(j.ctx, `SELECT id FROM journal WHERE session=? AND content=? AND (role=? OR (?='tool:result' AND role LIKE 'tool:%')) ORDER BY rowid LIMIT 1 OFFSET ?`, j.Session, text, role, role, n).Scan(&history[i].ArchiveID)
-		if err == nil {
-			continue
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return "", err
-		}
-		history[i].ArchiveID = "legacy-" + contentID(j.Session+fingerprint+fmt.Sprint(n))
-		if err = e.Memory.recordMessage(j.ctx, time.Time{}, Job{Session: j.Session, ID: "legacy-import"}, &history[i]); err != nil {
-			return "", err
+	if j.Kind != "delegate" && e.Config.Memory.Enabled && slices.ContainsFunc(history, func(m Message) bool {
+		return m.ArchiveID == "" && !syntheticMessage(m)
+	}) {
+		occurrences := map[string]int{}
+		for i := range history {
+			role, text := messageContent(history[i])
+			text = e.Memory.redact(text)
+			fingerprint := contentID(role + "\n" + text)
+			n := occurrences[fingerprint]
+			occurrences[fingerprint]++
+			if syntheticMessage(history[i]) || history[i].ArchiveID != "" {
+				continue
+			}
+			err := e.Memory.DB.QueryRowContext(j.ctx, `SELECT id FROM journal WHERE session=? AND content=? AND (role=? OR (?='tool:result' AND role LIKE 'tool:%')) ORDER BY rowid LIMIT 1 OFFSET ?`, j.Session, text, role, role, n).Scan(&history[i].ArchiveID)
+			if err == nil {
+				continue
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return "", err
+			}
+			history[i].ArchiveID = "legacy-" + contentID(j.Session+fingerprint+fmt.Sprint(n))
+			if err = e.Memory.recordMessage(j.ctx, time.Time{}, Job{Session: j.Session, ID: "legacy-import"}, &history[i]); err != nil {
+				return "", err
+			}
 		}
 	}
-
 	answered := map[string]bool{}
 	for _, m := range history {
 		if m.Role == "tool" {
@@ -81,7 +90,7 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 			}
 		}
 		history = append(history, msg)
-		return writeJSON(path, history)
+		return writeTranscript(path, history)
 	}
 	for _, msg := range repairs {
 		if err := appendMessage(msg); err != nil {
@@ -98,7 +107,7 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 	if j.Kind == "delegate" {
 		prompt = delegatePrompt + "\nWorkspace: " + e.delegateWorkspace(j) + "\nReturn no more than 4000 UTF-8 bytes in your final report."
 	} else {
-		prompt = e.prompt(specs)
+		prompt = e.turnPrompt(j, specs)
 		context, err = e.runtimeContext(j)
 	}
 	if err != nil {
@@ -107,8 +116,9 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 	prefix := []Message{{Role: "system", Content: prompt}}
 	// Append changing context instead of rewriting the prefix on every turn.
 	// Runtime snapshots are working context, not new observations in memory.
-	if err = appendMessage(Message{Role: "user", Content: context, Runtime: true}); err != nil {
-		return "", err
+	if context != "" {
+		// Commit both inputs in the next atomic transcript write.
+		history = append(history, Message{Role: "user", Content: compactRuntime(history, context), Runtime: true})
 	}
 	if j.RetryCount > 0 {
 		input = "Recover this original request from " + j.Created.In(e.Memory.loc).Format(time.RFC3339) + ". Interpret relative dates using that time. Use verified results and corrections from its saved context. Earlier actions may already have taken effect. Finish with the available read-only tools and say what still requires a fresh request. Original request: " + jsonText(input)
@@ -148,7 +158,7 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 			vision = e.jobVision(j)
 			specs = e.toolsFor(j)
 			if j.Kind != "delegate" {
-				prefix[0].Content = e.prompt(specs)
+				prefix[0].Content = e.turnPrompt(j, specs)
 			}
 		}
 		e.activity(j, fmt.Sprintf("Model · step %d", step+1))
@@ -228,6 +238,15 @@ func (e *Engine) turn(j *runningJob, cue ...string) (string, error) {
 			}
 			if !e.closeMailbox(j) {
 				continue
+			}
+			if j.Kind == "scheduled" && strings.TrimSpace(msg.Content) == silentReply {
+				if j.finishing || len(j.OutputFiles) > 0 {
+					return "", errors.New("cannot silence a partial report or outgoing files")
+				}
+				e.mu.Lock()
+				j.Silent = true
+				e.mu.Unlock()
+				return "", nil
 			}
 			// A held-back draft is not a delivered answer. Record only the
 			// response that includes completed workers and latest steering.

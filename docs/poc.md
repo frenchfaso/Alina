@@ -43,7 +43,7 @@ Files are private plaintext, not encrypted. Configuration updates are atomic.
 - **ChatGPT Plus/Pro:** `alina setup login` runs a dedicated OAuth device login.
   The default model is `gpt-6.3-astra`, with a 272,000-token working window.
   Chat, checkpoints, workers and hosted search default to medium. Dreams use
-  xhigh. Alina can select worker effort for each task. See
+  high. Alina can select worker effort for each task. See
   [model defaults and verification](astra.md).
   Enable device login in ChatGPT security settings if required. The fallback
   `alina setup login browser` uses PKCE and validates OAuth state. Its callback binds

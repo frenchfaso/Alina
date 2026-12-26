@@ -322,7 +322,7 @@ type selectedModelKey struct{}
 // prepared tools, context and model parameters together, before dispatch.
 func (e *Engine) refreshJobModel(j *runningJob) bool {
 	personal := j.Kind == "" || j.Kind == "chat"
-	if !personal && j.Kind != "dream" && j.Kind != "initiative" {
+	if !personal && j.Kind != "scheduled" && j.Kind != "dream" && j.Kind != "initiative" {
 		return false
 	}
 	var selected *catalogModel

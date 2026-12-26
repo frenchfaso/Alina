@@ -48,7 +48,7 @@ func TestCancelledQueuedTurnKeepsItsPredecessor(t *testing.T) {
 	awaitStatus(t, e, first.ID, "completed")
 	awaitStatus(t, e, third.ID, "completed")
 	data, err := os.ReadFile(filepath.Join(e.Dir, "sessions", "ordered.json"))
-	if err != nil || strings.Contains(string(data), `"content": "second"`) {
+	if err != nil || strings.Contains(string(data), `"content":"second"`) {
 		t.Fatal("cancelled turn entered transcript", err)
 	}
 }
@@ -312,5 +312,66 @@ func TestCheckpointAndRuntimeDoNotBecomeObservations(t *testing.T) {
 	}
 	if generated != 0 || user != 1 {
 		t.Fatal("synthetic context became evidence or user quote was discarded", generated, user)
+	}
+}
+
+func TestScheduledSilenceIsExplicit(t *testing.T) {
+	e := newTestEngine(t, modelFunc(func(_ context.Context, s string, m []Message, tools []ToolSpec, _ func(string)) (Message, error) {
+		if s == "missing" {
+			return Message{}, nil
+		}
+		if strings.HasPrefix(s, "task-") && (hasTool(tools, "delegate") || hasTool(tools, "harness") || !strings.Contains(jsonText(m), silentReply)) {
+			t.Error("scheduled job using direct chat tools or missing silence instructions")
+		}
+		return Message{Role: "assistant", Content: silentReply}, nil
+	}))
+	now := time.Now()
+	e.Scheduler.tasks = map[string]ScheduledTask{"check": {ID: "check", Kind: "chat", Owner: "local", Enabled: true, Once: true, Next: now, Prompt: "Report only if there are changes."}}
+	if err := e.Scheduler.Tick(now); err != nil {
+		t.Fatal(err)
+	}
+	got := awaitStatus(t, e, e.Scheduler.List()[0].LastJob, "completed")
+	if !got.Silent || got.Kind != "scheduled" || got.Output != "" || !e.canRetryJob(got) {
+		t.Fatal(got)
+	}
+	if history, err := os.ReadFile(filepath.Join(e.Dir, "sessions", got.Session+".json")); err != nil || strings.Contains(string(history), `"role":"assistant"`) {
+		t.Fatal("synthetic answer saved", err)
+	}
+	direct, err := e.Submit("direct", "local", "repeat a literal string")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := awaitStatus(t, e, direct.ID, "completed"); r.Output != silentReply || r.Silent {
+		t.Fatal(r)
+	}
+	missing, err := e.submit("missing", "local", "check", "", "scheduled")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := awaitStatus(t, e, missing.ID, "failed"); r.Silent || r.Error != errEmptyResponse.Error() || errorInfo(errEmptyResponse)["code"] != "empty_model_response" {
+		t.Fatal(r)
+	}
+}
+
+func TestRuntimeSnapshotSurvivesCompaction(t *testing.T) {
+	e := newTestEngine(t, modelFunc(func(context.Context, string, []Message, []ToolSpec, func(string)) (Message, error) {
+		return Message{Role: "assistant", Content: "Summary"}, nil
+	}))
+	e.Config.ContextTokens = 8192
+	j := &runningJob{Job: Job{Session: "tg-678901", Owner: "telegram:678901:binding", Kind: "chat"}, ctx: e.ctx}
+	e.Config.Users = []User{{ID: "alice", Name: "Alice", TelegramID: 678901}}
+	snapshot, err := e.runtimeContext(j)
+	if err != nil || strings.Contains(snapshot, "678901") || strings.Contains(providerSession("search-"+j.Session), "678901") {
+		t.Fatal(snapshot, err)
+	}
+	h := []Message{{Role: "user", Runtime: true, Content: snapshot}, {Role: "user", Content: strings.Repeat("data", 8000)}, {Role: "assistant", Content: "ok"}}
+	short := compactRuntime(h, snapshot)
+	if !strings.HasSuffix(short, unchangedMemory) || compactRuntime(h, snapshot+"new") != snapshot+"new" {
+		t.Fatal("memory comparison")
+	}
+	h = append(h, Message{Role: "user", Runtime: true, Content: short}, Message{Role: "user", Content: "continue"})
+	next, err := e.compact(j, h, filepath.Join(e.Dir, "sessions", "compact.json"))
+	if err != nil || lastMemory(next) == "" || lastMemory(next) != lastMemory(h) {
+		t.Fatal("lost memory during checkpoint", err)
 	}
 }

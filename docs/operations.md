@@ -60,6 +60,10 @@ the delay. Alina rebuilds the polling transport after two consecutive transport
 failures, such as timeouts or interrupted connections. DNS failures and Telegram
 API rejections leave it in place. Sending replies and typing use a separate client.
 
+On Termux, a temporary DNS failure before dispatch allows one DNS-over-TCP
+fallback using the same configured servers and dial deadline. DNS logs include
+timeout, temporary and not-found flags. No hostnames or queries are logged.
+
 Typing starts for queued
 or running chat work, renews every 4 seconds, and stops during approval waits
 or after completion. Transient typing failures retry after 4 seconds; API
@@ -208,13 +212,20 @@ existing single HTTP 401 credential refresh still applies. Earlier tool
 calls and whole scheduled jobs are never replayed by this retry; a hosted search
 may consume a second provider request. The logs record `model.retrying`.
 
+Scheduled requests use the global model settings and yield to direct chat.
+They may read calendars but cannot change them, reconfigure Alina or delegate.
+When explicitly asked to notify only on a condition, Alina can complete a
+verified negative check with `silent: true` and no Telegram message. An empty
+provider response is still an error (`empty_model_response`).
+
 After a transient network or provider failure ends a chat or scheduled job,
 Alina can recover that job from its saved conversation. The scheduler persists
 the next attempt. The eight retry delays are 15 seconds, 1 minute, 5 minutes,
 15 minutes, 1 hour, 2 hours, 4 hours and 8 hours after successive failures.
 Waiting retries survive a daemon restart. Alina reports a terminal failure when
-the attempts run out or a retry is more than two hours overdue. Telegram polling
-recovery wakes pending retries early.
+the attempts run out or a retry is more than two hours overdue. A successful model
+call after a transient provider failure wakes pending retries early. Telegram
+polling recovers independently.
 `/stop` cancels your pending retries as well as active work.
 
 Ask Alina in chat to retry a saved failed job for you or someone in your family.
@@ -433,7 +444,7 @@ Sources: [official Codex catalog client](https://github.com/openai/codex/blob/ma
 ## Token efficiency
 
 Fresh installations use GPT-6.3 Astra with medium reasoning for chat, scheduled
-work, checkpoints, workers and hosted search. Dreams use xhigh.
+work, checkpoints, workers and hosted search. Dreams use high.
 Alina can choose a different worker effort for an individual task. Verbosity
 defaults to low. Upgrades preserve
 explicit saved settings and personal `/model` and `/think` choices. To follow
